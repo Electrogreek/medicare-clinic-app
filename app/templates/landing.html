@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediCare Clinic — Book trusted doctors online</title>
+  <meta name="description" content="Book appointments with trusted specialists, get prescriptions online and keep your medical history in one place.">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body class="site">
+
+<!-- ═══ Header ═══ -->
+<header class="site-header" id="site-header">
+  <div class="wrap">
+    <a href="/" class="brand" aria-label="MediCare Clinic home">
+      <span class="brand-mark"><svg width="18" height="18" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/></svg></span>
+      MediCare
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#doctors">Doctors</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="header-cta" id="header-cta">
+      <a href="/login" class="btn btn-secondary">Sign in</a>
+      <a href="/register" class="btn btn-primary">Book appointment</a>
+    </div>
+    <button class="btn btn-secondary menu-btn" aria-label="Open menu" aria-expanded="false"
+      onclick="const h=document.getElementById('site-header');h.classList.toggle('open');this.setAttribute('aria-expanded',h.classList.contains('open'))">☰</button>
+  </div>
+</header>
+
+<main>
+<!-- ═══ Hero ═══ -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="pill"><span class="pill-dot"></span>Booking open today</span>
+      <h1>See the right doctor, <em>without the waiting room wait.</em></h1>
+      <p class="lead">Book trusted specialists in under a minute, get your prescription online, and keep your full medical history in one secure place.</p>
+      <div class="hero-cta">
+        <a href="/register" class="btn btn-primary btn-lg">Book an appointment</a>
+        <a href="#doctors" class="btn btn-secondary btn-lg">Find a doctor</a>
+      </div>
+      <div class="hero-trust">
+        <span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Live slot availability</span>
+        <span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Digital prescriptions</span>
+        <span><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Free to sign up</span>
+      </div>
+    </div>
+
+    <!-- Product preview (pure HTML, no images) -->
+    <div class="hero-visual" aria-hidden="true">
+      <div class="pv pv-main">
+        <div class="pv-head"><span class="pv-title">Today's queue · Cardiology</span><span class="badge badge-in_consult">Live</span></div>
+        <div class="pv-row"><span class="t">09:00</span><span>Rahul M.</span><span class="badge badge-completed">Done</span></div>
+        <div class="pv-row"><span class="t">09:30</span><span>Priya N.</span><span class="badge badge-in_consult">In consult</span></div>
+        <div class="pv-row"><span class="t">10:00</span><span>John D.</span><span class="badge badge-checked_in">Checked in</span></div>
+        <div class="pv-row"><span class="t">10:30</span><span>Emily D.</span><span class="badge badge-waiting">Waiting</span></div>
+      </div>
+      <div class="pv pv-float b">
+        <span class="pv-ico" style="background:var(--success-light);color:var(--success)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
+        <div><strong>Appointment confirmed</strong><div class="text-muted text-sm">Mon · 10:00 with Dr. Sarah</div></div>
+      </div>
+      <div class="pv pv-float a">
+        <span class="pv-ico" style="background:var(--primary-light);color:var(--primary)"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+        <div><strong>Prescription ready</strong><div class="text-muted text-sm">View, print or download</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Live stats ═══ -->
+<section class="stats-strip" aria-label="Clinic in numbers">
+  <div class="wrap">
+    <div class="stats-card">
+      <div class="stat-cell"><div class="stat-num" id="st-doctors">—</div><div class="stat-cap">Specialist doctors</div></div>
+      <div class="stat-cell"><div class="stat-num" id="st-specs">—</div><div class="stat-cap">Specialties</div></div>
+      <div class="stat-cell"><div class="stat-num" id="st-visits">—</div><div class="stat-cap">Completed visits</div></div>
+      <div class="stat-cell"><div class="stat-num" id="st-rating">—</div><div class="stat-cap">Average patient rating</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Features ═══ -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="sec-kicker">Why MediCare</span>
+      <h2 class="sec-title">Everything your visit needs, in one place</h2>
+      <p class="sec-lead">From booking to prescription, every step is online, clear and quick.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><h3>Real-time booking</h3><p>See every open 30-minute slot and book instantly. No calls, no back-and-forth.</p></div>
+      <div class="feat"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h3>Digital prescriptions</h3><p>Your diagnosis, medicines and advice appear in your account right after the visit.</p></div>
+      <div class="feat"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg></div><h3>Complete medical history</h3><p>Every visit, note and allergy in one timeline your doctor can see before you walk in.</p></div>
+      <div class="feat"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg></div><h3>Instant updates</h3><p>Get notified when a visit is booked, moved or completed, or a prescription is added.</p></div>
+      <div class="feat"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7h7l-5.5 4 2 7-6.5-4.5L5.5 20l2-7L2 9h7z"/></svg></div><h3>Honest ratings</h3><p>Only patients who completed a visit can rate it, so every review is real.</p></div>
+      <div class="feat"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div><h3>Private by design</h3><p>Only you and your treating doctor can see your records. Access is checked on every request.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Specialties ═══ -->
+<section class="alt" id="specialties">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-kicker">Specialties</span>
+      <h2 class="sec-title">Care across five departments</h2>
+    </div>
+    <div class="spec-grid">
+      <button class="spec-card" onclick="pickSpec('Cardiology')"><span class="emoji" aria-hidden="true">❤️</span><h3>Cardiology</h3><p>Heart and blood pressure</p></button>
+      <button class="spec-card" onclick="pickSpec('Paediatrics')"><span class="emoji" aria-hidden="true">👶</span><h3>Paediatrics</h3><p>Children's health</p></button>
+      <button class="spec-card" onclick="pickSpec('General Medicine')"><span class="emoji" aria-hidden="true">🩺</span><h3>General Medicine</h3><p>Everyday illness and checkups</p></button>
+      <button class="spec-card" onclick="pickSpec('Dermatology')"><span class="emoji" aria-hidden="true">✨</span><h3>Dermatology</h3><p>Skin, hair and allergies</p></button>
+      <button class="spec-card" onclick="pickSpec('Orthopedics')"><span class="emoji" aria-hidden="true">🦴</span><h3>Orthopedics</h3><p>Bones, joints and injuries</p></button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Doctors directory (live) ═══ -->
+<section id="doctors" class="doctors-sec">
+  <div class="wrap">
+    <div class="sec-head dir-head">
+      <div>
+        <span class="sec-kicker">Our doctors</span>
+        <h2 class="sec-title">Find the right doctor</h2>
+        <p class="sec-lead">Live availability and ratings from verified patients. Pick a specialist and book in seconds.</p>
+      </div>
+      <div class="dir-count" id="dir-count" aria-live="polite"></div>
+    </div>
+
+    <div class="dir-panel">
+      <div class="dir-search">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <label for="dir-search" class="sr-only">Search doctors</label>
+        <input id="dir-search" type="search" placeholder="Search doctor by name" oninput="showAll=false;renderDir()">
+      </div>
+      <div class="dir-chips" id="dir-tabs" role="tablist" aria-label="Filter by specialty"></div>
+    </div>
+
+    <div class="doc-dir" id="doc-dir" aria-live="polite"><div class="empty-state"><span class="spinner"></span></div></div>
+    <div class="dir-more"><button class="btn btn-secondary btn-lg" id="dir-more" hidden onclick="showAll=true;renderDir()">Show all doctors</button></div>
+  </div>
+</section>
+
+<!-- ═══ How it works ═══ -->
+<section class="alt" id="how">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="sec-kicker">How it works</span>
+      <h2 class="sec-title">From booking to prescription in three steps</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div><h3>Choose your doctor</h3><p>Browse by specialty, compare ratings and working hours.</p></div>
+      <div class="step-card"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><h3>Pick a time</h3><p>Only free slots are shown. Add it to your calendar in one click.</p></div>
+      <div class="step-card"><div class="feat-ico"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg></div><h3>Get your prescription</h3><p>After the visit your notes and medicines are waiting in your account.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ Testimonials (live) ═══ -->
+<section id="reviews">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="sec-kicker">Patient stories</span>
+      <h2 class="sec-title">What our patients say</h2>
+    </div>
+    <div class="quotes" id="quotes"></div>
+  </div>
+</section>
+
+<!-- ═══ FAQ + Contact ═══ -->
+<section class="alt" id="faq">
+  <div class="wrap two-col">
+    <div class="faq">
+      <span class="sec-kicker">FAQ</span>
+      <h2 class="sec-title" style="margin-bottom:16px">Common questions</h2>
+      <details><summary>Is it free to create an account?</summary><p>Yes. Signing up and booking online is free. You only pay the doctor's consultation fee at the clinic.</p></details>
+      <details><summary>Can I reschedule or cancel?</summary><p>Yes, any time before the appointment from "My Appointments". The slot is freed for other patients right away.</p></details>
+      <details><summary>Where do I find my prescription?</summary><p>Open the completed visit and click "View Rx", or open Medical History for every visit at once. You can print it too.</p></details>
+      <details><summary>Who can see my medical records?</summary><p>Only you, the clinic admin, and doctors who are treating you. Every request is checked on the server.</p></details>
+      <details><summary>What if my doctor is on leave?</summary><p>Leave days are blocked automatically, so you'll only see days the doctor is actually available.</p></details>
+    </div>
+    <div id="contact">
+      <span class="sec-kicker">Contact</span>
+      <h2 class="sec-title" style="margin-bottom:16px">Have a question?</h2>
+      <div class="contact-card">
+        <div id="ct-alert" class="alert" style="display:none" role="status"></div>
+        <form id="contact-form" novalidate>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="ct-name">Name</label><input id="ct-name" class="form-control" maxlength="100" required autocomplete="name"></div>
+            <div class="form-group"><label class="form-label" for="ct-phone">Phone <span class="text-muted">(optional)</span></label><input id="ct-phone" class="form-control" maxlength="20" autocomplete="tel"></div>
+          </div>
+          <div class="form-group"><label class="form-label" for="ct-email">Email</label><input id="ct-email" type="email" class="form-control" maxlength="255" required autocomplete="email"></div>
+          <div class="form-group"><label class="form-label" for="ct-msg">Message</label><textarea id="ct-msg" class="form-control" rows="4" maxlength="1000" required placeholder="How can we help?"></textarea></div>
+          <div class="hp" aria-hidden="true"><label>Website<input id="ct-website" tabindex="-1" autocomplete="off"></label></div>
+          <button class="btn btn-primary" id="ct-btn" type="submit">Send message</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA band ═══ -->
+<section>
+  <div class="wrap">
+    <div class="cta-band">
+      <div><h2>Ready to book your visit?</h2><p>Create a free account and choose a slot in under a minute.</p></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a href="/register" class="btn btn-white btn-lg">Create free account</a>
+        <a href="/login" class="btn btn-ghost-w btn-lg">Sign in</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a href="/" class="brand" style="margin-bottom:10px">
+          <span class="brand-mark"><svg width="18" height="18" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/></svg></span>MediCare
+        </a>
+        <p style="max-width:300px">Online appointments, prescriptions and medical history for patients and doctors.</p>
+      </div>
+      <div><h4>Patients</h4><a href="/register">Create account</a><a href="/login">Sign in</a><a href="#doctors">Find a doctor</a></div>
+      <div><h4>Clinic</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+      <div><h4>Contact</h4><a href="#contact">Send a message</a><a href="/login">Staff sign in</a></div>
+    </div>
+    <div class="foot-bottom"><span>© <span id="yr"></span> MediCare Clinic. All rights reserved.</span><span><a href="#faq">FAQ</a> · <a href="#contact">Contact</a></span></div>
+  </div>
+</footer>
+
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script>
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  // Signed-in users: header buttons go straight to their dashboard
+  (function () {
+    const u = getUser();
+    if (u && getToken()) {
+      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard" }[u.role];
+      document.getElementById("header-cta").innerHTML = `<a href="${dest}" class="btn btn-primary">Go to dashboard</a>`;
+    }
+  })();
+
+  // ── Live stats ──
+  fetch("/api/v1/public/stats").then(r => r.json()).then(s => {
+    document.getElementById("st-doctors").textContent = s.doctors;
+    document.getElementById("st-specs").textContent = s.specialties;
+    document.getElementById("st-visits").textContent = s.visits;
+    document.getElementById("st-rating").textContent = s.avg_rating ? s.avg_rating + " ★" : "New";
+  }).catch(() => {});
+
+  // ── Doctor directory ──
+  let docs = [], spec = "", showAll = false;
+  const SPECS = [
+    ["", "All", "🩺"], ["Cardiology", "Cardiology", "❤️"], ["Paediatrics", "Paediatrics", "👶"],
+    ["General Medicine", "General Medicine", "🩺"], ["Dermatology", "Dermatology", "✨"], ["Orthopedics", "Orthopedics", "🦴"],
+  ];
+  const SPEC_KEY = {"Cardiology":"card","Paediatrics":"paed","General Medicine":"gp","Dermatology":"derm","Orthopedics":"orth"};
+  const WEEK = [["Monday","M"],["Tuesday","T"],["Wednesday","W"],["Thursday","T"],["Friday","F"],["Saturday","S"],["Sunday","S"]];
+
+  function renderTabs() {
+    const count = s => s ? docs.filter(d => d.specialization === s).length : docs.length;
+    document.getElementById("dir-tabs").innerHTML = SPECS.map(([key, label, icon]) => `
+      <button class="chip${key === spec ? " active" : ""}" role="tab" aria-selected="${key === spec}" onclick="setSpec('${key}')">
+        <span aria-hidden="true">${icon}</span>${label}<span class="chip-n">${count(key)}</span></button>`).join("");
+  }
+  function setSpec(s) { spec = s; showAll = false; renderTabs(); renderDir(); }
+  function pickSpec(s) { setSpec(s); document.getElementById("doctors").scrollIntoView(); }
+
+  function nextLabel(n) {
+    if (!n) return '<span class="avail none">No free slots in the next 2 weeks</span>';
+    const d = new Date(n.date + "T00:00:00"), t = new Date(); t.setHours(0, 0, 0, 0);
+    const diff = Math.round((d - t) / 864e5);
+    const day = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return `<span class="avail"><span class="avail-dot"></span>Next available <strong>${day}, ${esc(n.time)}</strong></span>`;
+  }
+  function stars(r) {
+    const full = Math.round(r);
+    return `<span class="stars-row" aria-hidden="true">${"★".repeat(full)}<span class="off">${"★".repeat(5 - full)}</span></span>`;
+  }
+
+  function renderDir() {
+    const q = document.getElementById("dir-search").value.trim().toLowerCase();
+    const list = docs.filter(d => (!spec || d.specialization === spec) && (!q || d.full_name.toLowerCase().includes(q)));
+    const shown = showAll || q || spec ? list : list.slice(0, 6);
+    document.getElementById("dir-more").hidden = shown.length === list.length;
+    document.getElementById("dir-count").textContent = `${list.length} doctor${list.length === 1 ? "" : "s"} available`;
+    document.getElementById("doc-dir").innerHTML = shown.length ? shown.map(d => {
+      const k = SPEC_KEY[d.specialization] || "gp";
+      const initials = d.full_name.replace("Dr. ", "").split(" ").map(w => w[0]).join("").slice(0, 2);
+      return `
+      <article class="dcard dcard-${k}">
+        <div class="dcard-band"></div>
+        <div class="dcard-body">
+          <div class="dcard-av" aria-hidden="true">${esc(initials)}</div>
+          <h3 class="dcard-name">${esc(d.full_name)}</h3>
+          <div class="dcard-spec">${esc(d.specialization)}</div>
+          <div class="dcard-rating">
+            ${d.rating ? `${stars(d.rating)}<strong>${d.rating}</strong><span class="text-muted">(${d.review_count} review${d.review_count === 1 ? "" : "s"})</span>`
+                       : `<span class="new-badge">New on MediCare</span>`}
+          </div>
+          ${nextLabel(d.next_available)}
+          <div class="week" aria-label="Works ${esc(d.working_days.join(", "))}">
+            ${WEEK.map(([full, l]) => `<span class="${d.working_days.includes(full) ? "on" : ""}" title="${full}">${l}</span>`).join("")}
+          </div>
+          <div class="dcard-hours">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            ${esc(d.working_start_time)} – ${esc(d.working_end_time)}
+          </div>
+        </div>
+        <a class="btn btn-primary dcard-cta" href="/login?next=book" aria-label="Book with ${esc(d.full_name)}">Book appointment</a>
+      </article>`;
+    }).join("") : '<div class="dir-empty"><p>No doctors match your search.</p><button class="btn btn-secondary" onclick="document.getElementById(\'dir-search\').value=\'\';setSpec(\'\')">Clear filters</button></div>';
+  }
+  fetch("/api/v1/public/doctors").then(r => r.json()).then(d => {
+    // best-rated first, then the rest alphabetically
+    docs = d.sort((a, b) => (b.rating || 0) - (a.rating || 0) || a.full_name.localeCompare(b.full_name));
+    renderTabs(); renderDir();
+  }).catch(() => { document.getElementById("doc-dir").innerHTML = '<div class="dir-empty"><p>Couldn\'t load doctors right now. Please refresh.</p></div>'; });
+
+  // ── Testimonials ──
+  fetch("/api/v1/public/reviews").then(r => r.json()).then(list => {
+    const el = document.getElementById("quotes");
+    if (!list.length) { document.getElementById("reviews").hidden = true; return; }
+    el.innerHTML = list.map(r => `
+      <figure class="quote">
+        <span class="rating" aria-label="${r.rating} out of 5">${"★".repeat(r.rating)}</span>
+        <p>“${esc(r.comment)}”</p>
+        <footer>${esc(r.patient)} · visited ${esc(r.doctor)}</footer>
+      </figure>`).join("");
+  }).catch(() => { document.getElementById("reviews").hidden = true; });
+
+  // ── Contact form ──
+  document.getElementById("contact-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const v = id => document.getElementById(id).value.trim();
+    const al = document.getElementById("ct-alert");
+    const fail = m => { al.className = "alert alert-danger"; al.textContent = m; al.style.display = "flex"; };
+    if (v("ct-name").length < 2) return fail("Enter your name.");
+    if (!/^\S+@\S+\.\S+$/.test(v("ct-email"))) return fail("Enter a valid email address.");
+    if (v("ct-msg").length < 10) return fail("Message needs at least 10 characters.");
+    const btn = document.getElementById("ct-btn"); setLoading(btn, true);
+    try {
+      const res = await fetch("/api/v1/public/enquiries", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: v("ct-name"), email: v("ct-email"), phone: v("ct-phone"), message: v("ct-msg"), website: v("ct-website") }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return fail(data.error?.message || "Couldn't send. Try again.");
+      e.target.reset();
+      al.className = "alert alert-success"; al.textContent = "Thanks! We'll get back to you within one working day."; al.style.display = "flex";
+    } catch { fail("Couldn't send. Check your connection and try again."); }
+    finally { setLoading(btn, false); }
+  });
+</script>
+</body>
+</html>

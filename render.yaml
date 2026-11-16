@@ -1,0 +1,23 @@
+# Render Blueprint — Render dashboard → New + → Blueprint → pick this GitHub repo.
+services:
+  - type: web
+    name: medicare-clinic
+    runtime: python
+    plan: free
+    region: singapore              # closest Render region to India
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_ENV
+        value: production
+      - key: JWT_SECRET_KEY
+        generateValue: true        # Render creates a random secret for you
+      - key: SEED_DEMO_DATA
+        value: "true"              # demo doctors/patients on first start (empty DB only)
+      - key: DATABASE_URL
+        sync: false                # Render asks: paste your Neon Postgres URL
+      - key: ADMIN_PASSWORD
+        sync: false                # Render asks: your private admin password (10+ chars)

@@ -1,0 +1,64 @@
+"""Frontend router — serves Jinja2 HTML templates."""
+from pathlib import Path
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
+
+from app.config import settings
+
+templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "templates"))
+router = APIRouter(tags=["Frontend"])
+
+
+@router.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("landing.html", {"request": request})
+
+
+@router.get("/login", response_class=HTMLResponse)
+async def login_page(request: Request):
+    # Live site: admin quick-login (and its password) is never shown publicly
+    return templates.TemplateResponse("auth/login.html", {
+        "request": request, "show_admin_demo": settings.APP_ENV != "production",
+    })
+
+
+@router.get("/register", response_class=HTMLResponse)
+async def register_page(request: Request):
+    return templates.TemplateResponse("auth/register.html", {"request": request})
+
+
+# ── Admin ────────────────────────────────────────────────────
+
+@router.get("/admin/dashboard", response_class=HTMLResponse)
+async def admin_dashboard(request: Request):
+    return templates.TemplateResponse("admin/dashboard.html", {"request": request})
+
+
+@router.get("/admin/doctors", response_class=HTMLResponse)
+async def admin_doctors(request: Request):
+    return templates.TemplateResponse("admin/doctors.html", {"request": request})
+
+
+@router.get("/admin/patients", response_class=HTMLResponse)
+async def admin_patients(request: Request):
+    return templates.TemplateResponse("admin/patients.html", {"request": request})
+
+
+@router.get("/admin/appointments", response_class=HTMLResponse)
+async def admin_appointments(request: Request):
+    return templates.TemplateResponse("admin/appointments.html", {"request": request})
+
+
+# ── Doctor ───────────────────────────────────────────────────
+
+@router.get("/doctor/dashboard", response_class=HTMLResponse)
+async def doctor_dashboard(request: Request):
+    return templates.TemplateResponse("doctor/dashboard.html", {"request": request})
+
+
+# ── Patient ──────────────────────────────────────────────────
+
+@router.get("/patient/dashboard", response_class=HTMLResponse)
+async def patient_dashboard(request: Request):
+    return templates.TemplateResponse("patient/dashboard.html", {"request": request})

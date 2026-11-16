@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctors — MediCare Admin</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/charts.css">
+</head>
+<body>
+<div class="layout">
+  {% include "shared/sidebar_admin.html" %}
+  <div class="main-content">
+    <div class="topbar">
+      <h1>Doctors</h1>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" onclick="openModal('doctor-modal');resetModal()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Doctor
+        </button>
+        <span class="role-badge admin">Admin</span>
+      </div>
+    </div>
+    <div class="page-content">
+      <div id="alert-box" class="alert" style="display:none"></div>
+
+      <div class="kpi-grid" id="kpis"></div>
+      <div class="ch-grid g2e">
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Team by specialization</span></div><div id="ch-spec"></div></div>
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Busiest doctors</span><span class="ch-sub">upcoming appointments</span></div><div id="ch-load"></div></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-16">
+        <div class="card-body">
+          <div class="filters-bar">
+            <div class="form-group"><label class="form-label">Search Name</label>
+              <input type="text" id="f-name" class="form-control" placeholder="Dr. Smith…"></div>
+            <div class="form-group"><label class="form-label">Specialization</label>
+              <select id="f-spec" class="form-control">
+                <option value="">All</option>
+                <option>Cardiology</option><option>Paediatrics</option>
+                <option>General Medicine</option><option>Dermatology</option><option>Orthopedics</option>
+              </select></div>
+            <div class="form-group"><label class="form-label">Status</label>
+              <select id="f-status" class="form-control">
+                <option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option>
+              </select></div>
+            <div class="form-group" style="align-self:flex-end;display:flex;gap:8px;flex:0 0 auto">
+              <button class="btn btn-primary" onclick="loadDoctors(1)">Search</button>
+              <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+              <div class="view-toggle" role="group" aria-label="View">
+                <button type="button" id="v-cards" class="on" onclick="setView('cards')">Cards</button>
+                <button type="button" id="v-table" onclick="setView('table')">Table</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards -->
+      <div class="dg" id="doctor-cards"></div>
+      <div class="pagination" id="cards-pager" style="border:none;padding:16px 0"><span id="page-info2" style="color:var(--text-muted)">—</span><div class="pagination-controls" id="page-controls2"></div></div>
+
+      <!-- Table -->
+      <div class="card" id="table-view" hidden>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Doctor</th><th>Specialization</th><th>Rating</th><th>Visits</th><th>Upcoming</th><th>Fee</th><th>Hours</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="doctors-tbody">
+              <tr class="loading-row"><td colspan="9" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="page-info" style="color:var(--text-muted)">—</span>
+          <div class="pagination-controls" id="page-controls"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Doctor Modal -->
+<div class="modal-overlay" id="doctor-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">Add Doctor</span>
+      <button class="modal-close" onclick="closeModal('doctor-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="modal-alert" class="alert" style="display:none"></div>
+      <input type="hidden" id="doctor-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" id="d-name" class="form-control" placeholder="Dr. Jane Smith">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Specialization *</label>
+          <select id="d-spec" class="form-control">
+            <option value="">— Select —</option>
+            <option>Cardiology</option><option>Paediatrics</option>
+            <option>General Medicine</option><option>Dermatology</option><option>Orthopedics</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contact Number *</label>
+        <input type="tel" id="d-contact" class="form-control" placeholder="+447700900000">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Start Time *</label>
+          <input type="time" id="d-start" class="form-control" value="09:00" step="1800">
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Time *</label>
+          <input type="time" id="d-end" class="form-control" value="17:00" step="1800">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Working Days *</label>
+        <div class="days-grid" id="days-grid">
+          <label class="day-check" id="day-Mon"><input type="checkbox" value="Monday" checked> Mon</label>
+          <label class="day-check" id="day-Tue"><input type="checkbox" value="Tuesday" checked> Tue</label>
+          <label class="day-check" id="day-Wed"><input type="checkbox" value="Wednesday" checked> Wed</label>
+          <label class="day-check" id="day-Thu"><input type="checkbox" value="Thursday" checked> Thu</label>
+          <label class="day-check" id="day-Fri"><input type="checkbox" value="Friday" checked> Fri</label>
+          <label class="day-check" id="day-Sat"><input type="checkbox" value="Saturday"> Sat</label>
+          <label class="day-check" id="day-Sun"><input type="checkbox" value="Sunday"> Sun</label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('doctor-modal')">Cancel</button>
+      <button class="btn btn-primary" id="save-btn" onclick="saveDoctor()">Save Doctor</button>
+    </div>
+  </div>
+</div>
+
+{% include "shared/modals.html" %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+  if (!requireAuth("admin")) {}
+  const user = getUser();
+  document.getElementById("sidebar-user-name").textContent = user?.email || "";
+  document.getElementById("sidebar-avatar").textContent = (user?.email||"AD").substring(0,2).toUpperCase();
+  document.getElementById("nav-doctors").classList.add("active");
+
+  // Sync day-check visual state with checkbox
+  document.querySelectorAll(".day-check").forEach(lbl => {
+    lbl.addEventListener("change", () => {
+      lbl.classList.toggle("checked", lbl.querySelector("input").checked);
+    });
+    // Init
+    if (lbl.querySelector("input").checked) lbl.classList.add("checked");
+  });
+
+  const SPEC_CLS = {"Cardiology":"spec-Cardiology","Paediatrics":"spec-Paediatrics","General Medicine":"spec-General","Dermatology":"spec-Dermatology","Orthopedics":"spec-Orthopedics"};
+
+  let currentPage = 1, view = "cards", stats = {};
+  const I = Charts.ICONS;
+
+  function setView(v) {
+    view = v;
+    document.getElementById("v-cards").classList.toggle("on", v === "cards");
+    document.getElementById("v-table").classList.toggle("on", v === "table");
+    document.getElementById("doctor-cards").hidden = v !== "cards";
+    document.getElementById("cards-pager").hidden = v !== "cards";
+    document.getElementById("table-view").hidden = v !== "table";
+  }
+
+  async function loadInsights() {
+    try {
+      const [x, all] = await Promise.all([apiFetch("/insights/admin"), Doctors.list({ page_size: 100 })]);
+      stats = x.doctors;
+      const docs = all.items, active = docs.filter(d => d.status === "active").length;
+      const rated = Object.values(stats).filter(s => s.rating);
+      Charts.kpis("kpis", [
+        { label: "Total doctors", value: docs.length, sub: `${active} active`, tone: "blue", icon: I.users },
+        { label: "Specialties", value: new Set(docs.map(d => d.specialization)).size, sub: "departments", tone: "teal", icon: I.heart },
+        { label: "Avg rating", value: x.kpis.avg_rating ? "★ " + x.kpis.avg_rating : "—", sub: `${rated.length} doctors rated`, tone: "amber", icon: I.star },
+        { label: "Avg fee", value: x.kpis.avg_fee != null ? "₹" + x.kpis.avg_fee : "—", sub: "per consultation", tone: "violet", icon: I.money },
+        { label: "Upcoming load", value: x.kpis.upcoming, sub: "booked appointments", tone: "green", icon: I.cal },
+      ]);
+      const bySpec = {};
+      docs.forEach(d => bySpec[d.specialization] = (bySpec[d.specialization] || 0) + 1);
+      Charts.donut("ch-spec", Object.entries(bySpec).map(([label, value]) => ({ label, value })), { title: "Doctors by specialization", centerLabel: "doctors" });
+      Charts.hbars("ch-load", docs.map(d => ({ label: d.full_name.replace("Dr. ", ""), sub: d.specialization, value: stats[d.id]?.upcoming || 0 }))
+        .sort((a, b) => b.value - a.value).slice(0, 6), { title: "Busiest doctors", color: "#2563eb" });
+    } catch (e) { showAlert("alert-box", e.message, "danger"); }
+  }
+
+  async function loadDoctors(page = 1) {
+    currentPage = page;
+    const params = { page, page_size: 12 };
+    const name = document.getElementById("f-name").value.trim();
+    const spec = document.getElementById("f-spec").value;
+    const status = document.getElementById("f-status").value;
+    if (name) params.name = name;
+    if (spec) params.specialization = spec;
+    if (status) params.status = status;
+
+    const tbody = document.getElementById("doctors-tbody"), grid = document.getElementById("doctor-cards");
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="9" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>';
+    grid.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+    try {
+      const data = await Doctors.list(params);
+      if (!data.items.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state"><p>No doctors found</p></td></tr>';
+        grid.innerHTML = '<div class="ch-card empty-state" style="grid-column:1/-1"><p>No doctors match these filters</p></div>';
+        updatePagination(data); return;
+      }
+      const maxUp = Math.max(1, ...data.items.map(d => stats[d.id]?.upcoming || 0));
+      grid.innerHTML = data.items.map(d => {
+        const s = stats[d.id] || {}, col = Charts.color(d.specialization, 0);
+        return `<article class="dgc">
+          <div class="dgc-top">
+            <span class="dgc-av" style="background:${avatarColor(d.full_name)}">${esc(initialsOf(d.full_name))}</span>
+            <div style="flex:1;min-width:0"><div class="dgc-name">${esc(d.full_name)}</div>
+              <div class="dgc-q truncate">${esc(s.qualifications || "")}</div></div>
+            ${badgeHtml(d.status)}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="spec-pill ${SPEC_CLS[d.specialization]||''}">${esc(d.specialization)}</span>
+            ${s.experience != null ? `<span class="spec-pill" style="background:#f1f5f9;color:#475569">${esc(s.experience)} yrs exp</span>` : ""}
+            ${s.fee != null ? `<span class="spec-pill" style="background:#f1f5f9;color:#475569">₹${esc(s.fee)}</span>` : ""}
+          </div>
+          <div class="dgc-stats">
+            <div><b>${s.rating ? "★ " + s.rating : "—"}</b><span>${s.review_count || 0} reviews</span></div>
+            <div><b>${s.completed || 0}</b><span>visits done</span></div>
+            <div><b>${s.upcoming || 0}</b><span>upcoming</span></div>
+          </div>
+          <div><div class="ch-sub" style="margin-bottom:6px">Schedule load</div>
+            <div class="dgc-load"><i style="width:${(s.upcoming || 0) / maxUp * 100}%;background:${col}"></i></div></div>
+          <div class="dgc-foot">
+            <span class="text-sm text-muted">${esc(d.working_start_time)}–${esc(d.working_end_time)} · ${esc(d.working_days.map(x => x.slice(0,3)).join(", "))}</span>
+            <span style="display:flex;gap:6px">
+              <button class="btn btn-secondary btn-sm" onclick="editDoctor(${d.id})">Edit</button>
+              ${d.status==="active" ? `<button class="btn btn-danger btn-sm" onclick="deactivateDoctor(${d.id})">Deactivate</button>` : ""}
+            </span>
+          </div>
+        </article>`;
+      }).join("");
+      tbody.innerHTML = data.items.map(d => { const s = stats[d.id] || {}; return `
+        <tr>
+          <td><div class="pcell"><span class="pav" style="background:${avatarColor(d.full_name)}">${esc(initialsOf(d.full_name))}</span>
+            <div><div class="cell-primary">${esc(d.full_name)}</div><div class="text-sm text-muted">${esc(d.contact_number)}</div></div></div></td>
+          <td><span class="spec-pill ${SPEC_CLS[d.specialization]||''}">${d.specialization}</span></td>
+          <td>${s.rating ? `<strong style="color:#b45309">★ ${s.rating}</strong> <span class="text-muted text-sm">(${s.review_count})</span>` : '<span class="text-muted">—</span>'}</td>
+          <td>${s.completed || 0}</td>
+          <td>${s.upcoming || 0}</td>
+          <td>${s.fee != null ? "₹" + esc(s.fee) : "—"}</td>
+          <td><span class="cell-mono" style="font-size:12px">${d.working_start_time}–${d.working_end_time}</span></td>
+          <td>${badgeHtml(d.status)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-secondary btn-sm" onclick="editDoctor(${d.id})" style="margin-right:4px">Edit</button>
+            ${d.status==="active" ? `<button class="btn btn-danger btn-sm" onclick="deactivateDoctor(${d.id})">Deactivate</button>` : ""}
+          </td>
+        </tr>`; }).join("");
+      updatePagination(data);
+    } catch (err) { tbody.innerHTML = `<tr><td colspan="9" class="empty-state"><p>${esc(err.message)}</p></td></tr>`; grid.innerHTML = ""; }
+  }
+
+  function updatePagination(data) {
+    const info = `Page ${data.page} of ${Math.max(1,data.pages)} (${data.total} total)`;
+    ["page-info", "page-info2"].forEach(id => document.getElementById(id).textContent = info);
+    ["page-controls", "page-controls2"].forEach(id => {
+      const ctrl = document.getElementById(id); ctrl.innerHTML = "";
+      for (let i = 1; i <= data.pages; i++) {
+        const btn = document.createElement("button");
+        btn.className = "page-btn" + (i===data.page?" active":"");
+        btn.textContent = i; btn.onclick = ()=>loadDoctors(i); ctrl.appendChild(btn);
+      }
+    });
+  }
+
+  function clearFilters() {
+    ["f-name","f-spec","f-status"].forEach(id => document.getElementById(id).value = "");
+    loadDoctors(1);
+  }
+
+  function resetModal() {
+    document.getElementById("doctor-id").value = "";
+    document.getElementById("d-name").value = "";
+    document.getElementById("d-spec").value = "";
+    document.getElementById("d-contact").value = "";
+    document.getElementById("d-start").value = "09:00";
+    document.getElementById("d-end").value = "17:00";
+    document.querySelectorAll("#days-grid input").forEach(cb => {
+      cb.checked = ["Monday","Tuesday","Wednesday","Thursday","Friday"].includes(cb.value);
+      cb.closest(".day-check").classList.toggle("checked", cb.checked);
+    });
+    document.getElementById("modal-title").textContent = "Add Doctor";
+    document.getElementById("modal-alert").style.display = "none";
+  }
+
+  async function editDoctor(id) {
+    try {
+      const d = await Doctors.get(id);
+      document.getElementById("doctor-id").value = d.id;
+      document.getElementById("d-name").value = d.full_name;
+      document.getElementById("d-spec").value = d.specialization;
+      document.getElementById("d-contact").value = d.contact_number;
+      document.getElementById("d-start").value = d.working_start_time;
+      document.getElementById("d-end").value = d.working_end_time;
+      document.querySelectorAll("#days-grid input").forEach(cb => {
+        cb.checked = d.working_days.includes(cb.value);
+        cb.closest(".day-check").classList.toggle("checked", cb.checked);
+      });
+      document.getElementById("modal-title").textContent = "Edit Doctor";
+      document.getElementById("modal-alert").style.display = "none";
+      openModal("doctor-modal");
+    } catch (err) { showAlert("alert-box", err.message, "danger"); }
+  }
+
+  async function saveDoctor() {
+    const id = document.getElementById("doctor-id").value;
+    const days = Array.from(document.querySelectorAll("#days-grid input:checked")).map(c => c.value);
+    const payload = {
+      full_name: document.getElementById("d-name").value.trim(),
+      specialization: document.getElementById("d-spec").value,
+      contact_number: document.getElementById("d-contact").value.trim(),
+      working_start_time: document.getElementById("d-start").value,
+      working_end_time: document.getElementById("d-end").value,
+      working_days: days,
+    };
+    const btn = document.getElementById("save-btn");
+    setLoading(btn, true);
+    try {
+      if (id) await Doctors.update(id, payload); else await Doctors.create(payload);
+      closeModal("doctor-modal");
+      showAlert("alert-box", id ? "Doctor updated." : "Doctor created.", "success");
+      loadInsights().then(() => loadDoctors(currentPage));
+    } catch (err) {
+      const al = document.getElementById("modal-alert");
+      al.className = "alert alert-danger"; al.textContent = err.message; al.style.display = "flex";
+    } finally { setLoading(btn, false); }
+  }
+
+  async function deactivateDoctor(id) {
+    if (!confirm("Deactivate this doctor? Historical appointments will be preserved.")) return;
+    try { await Doctors.deactivate(id); showAlert("alert-box","Doctor deactivated.","success"); loadInsights().then(() => loadDoctors(currentPage)); }
+    catch (err) { showAlert("alert-box", err.message, "danger"); }
+  }
+
+  // Global search → /admin/doctors?name=…
+  document.getElementById("f-name").value = new URLSearchParams(location.search).get("name") || "";
+  loadInsights().then(() => loadDoctors(1));
+</script>
+</body>
+</html>

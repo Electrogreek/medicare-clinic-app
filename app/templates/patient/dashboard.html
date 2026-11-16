@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Portal — MediCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/features.css">
+  <link rel="stylesheet" href="/static/css/profile.css">
+  <link rel="stylesheet" href="/static/css/charts.css">
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-inner">
+        <div class="sidebar-logo-icon">
+          <svg width="20" height="20" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24">
+            <path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/>
+          </svg>
+        </div>
+        <div><h2>MediCare</h2><p>Patient Portal</p></div>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <a href="#" class="nav-item active" id="nav-dash" onclick="showSection('dashboard',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a href="#" class="nav-item" id="nav-appts" onclick="showSection('appointments',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        My Appointments
+      </a>
+      <a href="#" class="nav-item" id="nav-book" onclick="showSection('book',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+        Book Appointment
+      </a>
+      <a href="#" class="nav-item" id="nav-history" onclick="openHistory(user.patient_id);return false;">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+        Medical History
+      </a>
+      <a href="#" class="nav-item" id="nav-profile" onclick="showSection('profile',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        My Profile
+      </a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar" id="sidebar-avatar">PT</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">Patient</div>
+          <div class="sidebar-user-role">Patient</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm w-full" onclick="Auth.logout()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Logout
+      </button>
+    </div>
+  </nav>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h1 id="page-title">Dashboard</h1>
+      <div class="topbar-right">
+        <span class="role-badge patient">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          Patient
+        </span>
+        <span id="topbar-email" style="font-size:12px;color:var(--text-muted)"></span>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div id="alert-box" class="alert" style="display:none"></div>
+
+      <!-- ══════════ DASHBOARD ══════════ -->
+      <div id="section-dashboard">
+        <!-- Welcome -->
+        <section class="welcome">
+          <div>
+            <h2 id="wl-title">Welcome back 👋</h2>
+            <p id="wl-sub">Your health, all in one place.</p>
+          </div>
+          <div class="welcome-actions">
+            <button class="btn btn-white2" onclick="showSection('book',document.getElementById('nav-book'))">+ Book appointment</button>
+            <button class="btn btn-glass" onclick="openHistory(user.patient_id)">Medical history</button>
+            <button class="btn btn-glass" onclick="showSection('profile',document.getElementById('nav-profile'))">My profile</button>
+          </div>
+        </section>
+
+        <!-- Next appointment reminder -->
+        <div class="reminder" id="reminder" hidden>
+          <div class="reminder-ico" aria-hidden="true"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+          <div class="reminder-text"><strong id="rm-title"></strong><span id="rm-sub"></span></div>
+          <button class="btn btn-secondary btn-sm" id="rm-cal">Add to calendar</button>
+        </div>
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+          <div class="stat-card teal">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <div class="stat-label">Upcoming</div>
+            <div class="stat-value" id="s-upcoming">—</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="s-completed">—</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg></div>
+            <div class="stat-label">Cancelled</div>
+            <div class="stat-value" id="s-cancelled">—</div>
+          </div>
+          <div class="stat-card purple">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <div class="stat-label">Total</div>
+            <div class="stat-value" id="s-total">—</div>
+          </div>
+        </div>
+
+        <div class="ch-grid g3">
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">My visits</span><span class="ch-sub">last 6 months</span></div><div id="ch-monthly"></div></div>
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">Care by specialty</span></div><div id="ch-spec"></div></div>
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">Health snapshot</span><a href="#" class="ch-sub" onclick="showSection('profile',document.getElementById('nav-profile'));return false;">Edit →</a></div><div id="ch-health"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg width="15" height="15" fill="none" stroke="var(--accent)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Upcoming Appointments
+            </span>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-primary btn-sm" onclick="showSection('book',document.getElementById('nav-book'))">+ Book New</button>
+              <button class="btn btn-secondary btn-sm" onclick="showSection('appointments',document.getElementById('nav-appts'))">View All</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Date</th><th>Time</th><th>Doctor</th><th>Specialization</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="upcoming-tbody">
+                <tr class="loading-row"><td colspan="7" style="text-align:center;padding:28px"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════ MY APPOINTMENTS ══════════ -->
+      <div id="section-appointments" style="display:none">
+        <div class="seg" id="ap-tabs" role="tablist" aria-label="Filter by status">
+          <button type="button" class="on" data-s="" onclick="setApTab('')">All</button>
+          <button type="button" data-s="scheduled" onclick="setApTab('scheduled')">Upcoming</button>
+          <button type="button" data-s="completed" onclick="setApTab('completed')">Completed</button>
+          <button type="button" data-s="cancelled" onclick="setApTab('cancelled')">Cancelled</button>
+        </div>
+        <div class="card mb-16"><div class="card-body">
+          <div class="filters-bar">
+            <div class="form-group" hidden><label class="form-label">Status</label>
+              <select id="af-status" class="form-control"><option value="">All</option><option value="scheduled">Scheduled</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
+            <div class="form-group"><label class="form-label">Date</label><input type="date" id="af-date" class="form-control"></div>
+            <div class="form-group" style="align-self:flex-end;display:flex;gap:8px">
+              <button class="btn btn-primary" onclick="loadAllAppointments(1)">Filter</button>
+              <button class="btn btn-secondary" onclick="clearApptFilters()">Clear</button>
+            </div>
+          </div>
+        </div></div>
+        <div class="ap-list" id="all-appt-tbody"><div class="empty-state"><span class="spinner"></span></div></div>
+        <div class="card mt-16">
+          <div class="pagination" style="border:none"><span id="appt-info" style="color:var(--text-muted)">—</span><div class="pagination-controls" id="appt-controls"></div></div>
+        </div>
+      </div>
+
+      <!-- ══════════ BOOK APPOINTMENT — 3-STEP WIZARD ══════════ -->
+      <div id="section-book" style="display:none">
+
+        <!-- Step indicator -->
+        <div class="booking-steps" id="booking-steps">
+          <div class="step active" id="step-ind-1">
+            <div class="step-num">1</div>
+            <div class="step-label">Choose Doctor</div>
+          </div>
+          <div class="step" id="step-ind-2">
+            <div class="step-num">2</div>
+            <div class="step-label">Pick Date &amp; Time</div>
+          </div>
+          <div class="step" id="step-ind-3">
+            <div class="step-num">3</div>
+            <div class="step-label">Confirm</div>
+          </div>
+        </div>
+
+        <!-- ── STEP 1: Choose Doctor ── -->
+        <div id="book-step-1">
+          <div id="book-alert-1" class="alert" style="display:none"></div>
+
+          <!-- Specialization filter tabs -->
+          <div class="spec-tabs" id="spec-tabs">
+            <button class="spec-tab active" data-spec="" onclick="filterBySpec(this,'')">All Doctors</button>
+            <button class="spec-tab" data-spec="Cardiology"      onclick="filterBySpec(this,'Cardiology')">❤️ Cardiology</button>
+            <button class="spec-tab" data-spec="Paediatrics"     onclick="filterBySpec(this,'Paediatrics')">👶 Paediatrics</button>
+            <button class="spec-tab" data-spec="General Medicine" onclick="filterBySpec(this,'General Medicine')">🩺 General Medicine</button>
+            <button class="spec-tab" data-spec="Dermatology"     onclick="filterBySpec(this,'Dermatology')">✨ Dermatology</button>
+            <button class="spec-tab" data-spec="Orthopedics"     onclick="filterBySpec(this,'Orthopedics')">🦴 Orthopedics</button>
+          </div>
+
+          <!-- Search bar -->
+          <div style="position:relative;margin-bottom:16px;max-width:340px">
+            <input type="text" id="doc-search" class="form-control" placeholder="Search doctor name…" oninput="filterDoctorCards()" style="padding-left:36px">
+            <svg style="position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.4" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          </div>
+
+          <!-- Doctor cards -->
+          <div id="doc-loading" style="text-align:center;padding:40px;display:none"><span class="spinner" style="width:24px;height:24px;border-top-color:var(--primary);border-width:3px"></span></div>
+          <div class="doc-grid" id="doc-grid"></div>
+
+          <div id="doc-empty" style="display:none;text-align:center;padding:48px 24px;color:var(--text-muted)">
+            <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 12px;opacity:.3"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <p style="font-size:14px;font-weight:600">No doctors found</p>
+          </div>
+        </div>
+
+        <!-- ── STEP 2: Pick Date & Time ── -->
+        <div id="book-step-2" style="display:none">
+          <!-- Selected doctor recap -->
+          <div id="step2-doctor-card" style="margin-bottom:20px"></div>
+
+          <div id="book-alert-2" class="alert" style="display:none"></div>
+
+          <div class="card" style="max-width:760px">
+            <div class="card-header">
+              <span class="card-title">
+                <svg width="14" height="14" fill="none" stroke="var(--accent)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                Select Date &amp; Time Slot
+              </span>
+            </div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label">Choose a day</label>
+                <div class="day-chips" id="bk-days" role="group" aria-label="Available days"></div>
+                <input type="hidden" id="bk-date">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Available 30-min slots</label>
+                <div id="bk-slot-grid">
+                  <p style="font-size:12px;color:var(--text-muted)">Pick a day above.</p>
+                </div>
+                <input type="hidden" id="bk-time">
+              </div>
+
+              <div style="display:flex;gap:10px;margin-top:8px">
+                <button class="btn btn-secondary" onclick="goStep(1)">← Back</button>
+                <button class="btn btn-primary" id="step2-next-btn" onclick="goStep3()">
+                  Continue →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── STEP 3: Reason + Confirm ── -->
+        <div id="book-step-3" style="display:none">
+          <div id="book-alert-3" class="alert" style="display:none"></div>
+
+          <div class="card" style="max-width:560px">
+            <div class="card-header">
+              <span class="card-title">
+                <svg width="14" height="14" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Confirm Booking
+              </span>
+            </div>
+            <div class="card-body">
+              <div class="confirm-box" id="confirm-summary"></div>
+
+              <div class="form-group">
+                <label class="form-label">Reason for Visit *</label>
+                <textarea id="bk-reason" class="form-control" rows="3" placeholder="Brief description of your symptoms or reason (min 5 characters)…"></textarea>
+              </div>
+
+              <div style="display:flex;gap:10px">
+                <button class="btn btn-secondary" onclick="goStep(2)">← Back</button>
+                <button class="btn btn-primary" id="bk-btn" onclick="bookAppointment()">
+                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  Confirm Appointment
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end section-book -->
+
+      <!-- ══════════ PROFILE ══════════ -->
+      <div id="section-profile" style="display:none"><div id="profile-root"></div></div>
+
+    </div><!-- page-content -->
+  </div><!-- main-content -->
+</div><!-- layout -->
+
+<!-- Reschedule Modal -->
+<div class="modal-overlay" id="reschedule-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Reschedule Appointment</span><button class="modal-close" onclick="closeModal('reschedule-modal')">✕</button></div>
+    <div class="modal-body">
+      <div id="rs-alert" class="alert" style="display:none"></div>
+      <input type="hidden" id="rs-id"><input type="hidden" id="rs-doctor-id">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">New Date *</label><input type="date" id="rs-date" class="form-control" onchange="loadRsSlots()"></div>
+        <div class="form-group">
+          <label class="form-label">New Slot *</label>
+          <div class="slot-grid" id="rs-slot-grid"><p style="font-size:12px;color:var(--text-muted)">Select date first.</p></div>
+          <input type="hidden" id="rs-time">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reschedule-modal')">Cancel</button>
+      <button class="btn btn-primary" id="rs-btn" onclick="doReschedule()">Reschedule</button>
+    </div>
+  </div>
+</div>
+
+{% include "shared/modals.html" %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script src="/static/js/profile.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+if (!requireAuth("patient")) {}
+
+const user = getUser();
+const patientId = user?.patient_id;
+document.getElementById("topbar-email").textContent = user?.email || "";
+document.getElementById("sidebar-avatar").textContent = (user?.email||"PT").substring(0,2).toUpperCase();
+
+let allApptPage = 1;
+let allDoctors  = [];     // full doctor list
+let visibleDocs = [];     // after spec/search filter
+let selectedDoc = null;   // {id, full_name, specialization, working_start_time, working_end_time, working_days}
+let currentStep = 1;
+const apptCache = {};     // id → appointment (for calendar export)
+let reviewed = {};        // appointment_id → rating the patient gave
+
+const SPEC_CLS = {
+  "Cardiology":"spec-Cardiology","Paediatrics":"spec-Paediatrics",
+  "General Medicine":"spec-General","Dermatology":"spec-Dermatology","Orthopedics":"spec-Orthopedics"
+};
+const SPEC_ICON = {
+  "Cardiology":"❤️","Paediatrics":"👶","General Medicine":"🩺","Dermatology":"✨","Orthopedics":"🦴"
+};
+
+/* ─── Section navigation ──────────────────────────────────────── */
+function showSection(name, el) {
+  ["dashboard","appointments","book","profile"].forEach(s =>
+    document.getElementById("section-"+s).style.display = s===name ? "" : "none"
+  );
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  if (el) el.classList.add("active");
+  const titles = {dashboard:"Dashboard",appointments:"My Appointments",book:"Book Appointment",profile:"My Profile"};
+  document.getElementById("page-title").textContent = titles[name] || name;
+  if (name === "appointments") loadAllAppointments(1);
+  if (name === "book")         initBooking();
+  if (name === "profile")      loadProfile();
+}
+
+/* ─── Dashboard ───────────────────────────────────────────────── */
+async function loadDashboard() {
+  try {
+    const d = await Dashboard.patient();
+    document.getElementById("sidebar-name").textContent = d.full_name || user?.email || "";
+    document.getElementById("wl-title").textContent = `${greeting()}, ${(d.full_name || "there").split(" ")[0]} 👋`;
+    document.getElementById("wl-sub").textContent = d.upcoming_appointments
+      ? `You have ${d.upcoming_appointments} upcoming appointment${d.upcoming_appointments === 1 ? "" : "s"}.`
+      : "No upcoming appointments. Book one in under a minute.";
+    document.getElementById("s-upcoming").textContent  = d.upcoming_appointments;
+    document.getElementById("s-completed").textContent = d.completed_appointments;
+    document.getElementById("s-cancelled").textContent = d.cancelled_appointments;
+    document.getElementById("s-total").textContent     = d.total_appointments;
+  } catch(e) {}
+  try {
+    const data = await Appointments.list({status:"scheduled", page_size:5});
+    const tbody = document.getElementById("upcoming-tbody");
+    if (!data.items.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><p>No upcoming appointments</p><small>Click <b>Book New</b> to schedule one!</small></td></tr>'; return;
+    }
+    tbody.innerHTML = data.items.map(apptRow).join("");
+    showReminder(data.items);
+  } catch(e) {}
+}
+
+function showReminder(items) {
+  const today = localISO();
+  const next = items.filter(a => a.appointment_date >= today)
+    .sort((x, y) => (x.appointment_date + x.start_time).localeCompare(y.appointment_date + y.start_time))[0];
+  const box = document.getElementById("reminder");
+  if (!next) { box.hidden = true; return; }
+  const days = Math.round((new Date(next.appointment_date + "T00:00:00") - new Date(today + "T00:00:00")) / 864e5);
+  const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+  document.getElementById("rm-title").textContent = `${when}: ${next.doctor?.full_name || "your doctor"} at ${next.start_time}`;
+  document.getElementById("rm-sub").textContent = `${formatDate(next.appointment_date)} · ${next.reason}`;
+  document.getElementById("rm-cal").onclick = () => downloadIcs(next);
+  box.hidden = false;
+}
+
+async function loadPatientCharts() {
+  try {
+    const [x, me] = await Promise.all([apiFetch("/insights/me"), apiFetch("/profile/me")]);
+    Charts.stacked("ch-monthly", x.monthly);
+    Charts.donut("ch-spec", x.by_specialization.map(s => ({ label: s.label, value: s.count })), { title: "Specialties", centerLabel: "visits", empty: "No visits yet" });
+    const bmi = me.height_cm && me.weight_kg ? me.weight_kg / ((me.height_cm / 100) ** 2) : null;
+    const cat = !bmi ? "" : bmi < 18.5 ? "Underweight" : bmi < 25 ? "Healthy" : bmi < 30 ? "Overweight" : "Obese";
+    Charts.kpis("ch-health", [
+      { label: "BMI", value: bmi ? bmi.toFixed(1) : "—", sub: cat || "add height & weight", tone: bmi && bmi >= 18.5 && bmi < 25 ? "green" : "amber" },
+      { label: "Blood group", value: me.blood_group ? esc(me.blood_group) : "—", sub: me.blood_group ? "on file" : "not added", tone: "red" },
+      { label: "Doctors seen", value: x.doctors_seen, tone: "blue" },
+      { label: "Allergies", value: me.allergies ? "⚠" : "None", sub: me.allergies ? esc(me.allergies) : "recorded", tone: me.allergies ? "red" : "teal" },
+    ]);
+    document.getElementById("ch-health").style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px";
+  } catch (e) {}
+}
+
+async function loadReviewed() {
+  try { (await apiFetch("/reviews/mine")).forEach(r => reviewed[r.appointment_id] = r.rating); } catch(e) {}
+}
+
+function onReviewed(id) {
+  reviewed[id] = true;
+  loadDashboard();
+  if (document.getElementById("section-appointments").style.display !== "none") loadAllAppointments(allApptPage);
+}
+
+function apptRow(a) {
+  apptCache[a.id] = a;
+  const spec = a.doctor?.specialization;
+  return `<tr>
+    <td><span class="cell-primary">${formatDate(a.appointment_date)}</span></td>
+    <td><span class="cell-mono">${a.start_time}–${a.end_time}</span></td>
+    <td>${esc(a.doctor?.full_name||"#"+a.doctor_id)}</td>
+    <td>${spec?`<span class="spec-pill ${SPEC_CLS[spec]||''}">${spec}</span>`:"—"}</td>
+    <td style="max-width:150px" class="truncate">${esc(a.reason)}</td>
+    <td>${badgeHtml(a.status)}</td>
+    <td style="white-space:nowrap">
+      ${a.status==="scheduled"?`<button class="btn btn-warning btn-sm" style="margin-right:3px" onclick="openReschedule(${a.id},${a.doctor_id})">Reschedule</button>`:""}
+      ${a.status==="scheduled"?`<button class="btn btn-danger btn-sm" style="margin-right:3px" onclick="cancelAppt(${a.id})">Cancel</button>`:""}
+      ${a.status==="scheduled"?`<button class="btn btn-secondary btn-sm" onclick="downloadIcs(apptCache[${a.id}])" title="Add to calendar" aria-label="Add to calendar">📅</button>`:""}
+      ${a.status==="completed"?`<button class="btn btn-outline btn-sm" style="margin-right:3px" onclick="openNotes(${a.id}, false)">View Rx</button>`:""}
+      ${a.status==="completed"&&!reviewed[a.id]?`<button class="btn btn-primary btn-sm" onclick="openReview(${a.id}, apptCache[${a.id}].doctor?.full_name)">Rate visit</button>`:""}
+      ${a.status==="completed"&&reviewed[a.id]?`<span class="text-muted text-sm">Rated ✓</span>`:""}
+    </td>
+  </tr>`;
+}
+
+/* ─── All Appointments ────────────────────────────────────────── */
+function setApTab(st) {
+  document.getElementById("af-status").value = st;
+  document.querySelectorAll("#ap-tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === st));
+  loadAllAppointments(1);
+}
+
+function apptCard(a) {
+  apptCache[a.id] = a;
+  const dt = new Date(a.appointment_date + "T00:00:00"), spec = a.doctor?.specialization;
+  return `<article class="ap ${a.status}">
+    <div class="ap-date"><small>${dt.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>${dt.getDate()}</b>
+      <small>${dt.toLocaleDateString("en-GB", { month: "short" })}</small></div>
+    <div class="ap-main">
+      <div class="ap-title">${esc(a.doctor?.full_name || "#" + a.doctor_id)} ${spec ? `<span class="spec-pill ${SPEC_CLS[spec]||''}">${esc(spec)}</span>` : ""} ${badgeHtml(a.status)}</div>
+      <div class="ap-meta"><span>🕒 ${a.start_time}–${a.end_time}</span><span class="truncate" style="max-width:420px">📝 ${esc(a.reason)}</span></div>
+    </div>
+    <div class="ap-actions">
+      ${a.status==="scheduled"?`<button class="btn btn-secondary btn-sm" onclick="downloadIcs(apptCache[${a.id}])">📅 Calendar</button>
+        <button class="btn btn-warning btn-sm" onclick="openReschedule(${a.id},${a.doctor_id})">Reschedule</button>
+        <button class="btn btn-danger btn-sm" onclick="cancelAppt(${a.id})">Cancel</button>`:""}
+      ${a.status==="completed"?`<button class="btn btn-outline btn-sm" onclick="openNotes(${a.id}, false)">View Rx</button>`:""}
+      ${a.status==="completed"&&!reviewed[a.id]?`<button class="btn btn-primary btn-sm" onclick="openReview(${a.id}, apptCache[${a.id}].doctor?.full_name)">Rate visit</button>`:""}
+      ${a.status==="completed"&&reviewed[a.id]?`<span class="text-muted text-sm">Rated ✓</span>`:""}
+    </div>
+  </article>`;
+}
+
+async function loadAllAppointments(page=1) {
+  allApptPage = page;
+  const params = {page, page_size:10};
+  const s=document.getElementById("af-status").value, d=document.getElementById("af-date").value;
+  if(s) params.status=s; if(d) params.appointment_date=d;
+  const list = document.getElementById("all-appt-tbody");
+  list.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+  try {
+    const data = await Appointments.list(params);
+    if (!data.items.length) { list.innerHTML='<div class="ch-card empty-state"><p>No appointments here</p><small>Try another tab, or book a new visit.</small></div>'; updateApptPagination(data); return; }
+    list.innerHTML = data.items.map(apptCard).join("");
+    updateApptPagination(data);
+  } catch(err) { list.innerHTML=`<div class="ch-card empty-state"><p>${esc(err.message)}</p></div>`; }
+}
+function updateApptPagination(data){
+  document.getElementById("appt-info").textContent=`Page ${data.page} of ${Math.max(1,data.pages)} (${data.total} total)`;
+  const ctrl=document.getElementById("appt-controls"); ctrl.innerHTML="";
+  for(let i=1;i<=data.pages;i++){const b=document.createElement("button");b.className="page-btn"+(i===data.page?" active":"");b.textContent=i;b.onclick=()=>loadAllAppointments(i);ctrl.appendChild(b);}
+}
+function clearApptFilters(){document.getElementById("af-date").value="";setApTab("");}
+
+/* ─── BOOKING — Step machine ──────────────────────────────────── */
+async function initBooking() {
+  selectedDoc = null;
+  document.getElementById("bk-date").value = "";
+  document.getElementById("bk-time").value = "";
+  document.getElementById("bk-reason").value = "";
+  document.getElementById("bk-slot-grid").innerHTML = '<p style="font-size:12px;color:var(--text-muted)">Pick a day above.</p>';
+  goStep(1);
+  await loadAllDoctors();
+}
+
+function goStep(n) {
+  currentStep = n;
+  [1,2,3].forEach(i => {
+    document.getElementById("book-step-"+i).style.display = i===n ? "" : "none";
+    const ind = document.getElementById("step-ind-"+i);
+    ind.classList.remove("active","done");
+    if (i < n)  ind.classList.add("done");
+    if (i === n) ind.classList.add("active");
+  });
+  ["book-alert-1","book-alert-2","book-alert-3"].forEach(id => {
+    const el = document.getElementById(id); if(el) el.style.display="none";
+  });
+}
+
+async function loadAllDoctors() {
+  document.getElementById("doc-loading").style.display = "block";
+  document.getElementById("doc-grid").innerHTML = "";
+  document.getElementById("doc-empty").style.display = "none";
+  try {
+    const [data, pub] = await Promise.all([
+      Doctors.list({status:"active", page_size:100}),
+      apiFetch("/public/doctors").catch(() => []),
+    ]);
+    const rate = Object.fromEntries(pub.map(p => [p.id, p]));
+    allDoctors = data.items.map(d => ({ ...d, rating: rate[d.id]?.rating, review_count: rate[d.id]?.review_count || 0,
+      experience_years: rate[d.id]?.experience_years, consultation_fee: rate[d.id]?.consultation_fee,
+      next_available: rate[d.id]?.next_available }));
+    visibleDocs = allDoctors;
+    renderDocCards(allDoctors);
+  } catch(e) {
+    showAlert2("book-alert-1", "Failed to load doctors: "+e.message, "danger");
+  } finally {
+    document.getElementById("doc-loading").style.display = "none";
+  }
+}
+
+function filterBySpec(tabEl, spec) {
+  document.querySelectorAll(".spec-tab").forEach(t => t.classList.remove("active"));
+  tabEl.classList.add("active");
+  const search = document.getElementById("doc-search").value.toLowerCase();
+  visibleDocs = allDoctors.filter(d =>
+    (!spec || d.specialization === spec) &&
+    (!search || d.full_name.toLowerCase().includes(search))
+  );
+  renderDocCards(visibleDocs);
+}
+
+function filterDoctorCards() {
+  const search = document.getElementById("doc-search").value.toLowerCase();
+  const activeSpec = document.querySelector(".spec-tab.active")?.dataset.spec || "";
+  visibleDocs = allDoctors.filter(d =>
+    (!activeSpec || d.specialization === activeSpec) &&
+    (!search || d.full_name.toLowerCase().includes(search))
+  );
+  renderDocCards(visibleDocs);
+}
+
+function nextLabel(n) {
+  if (!n) return '<span class="text-muted">No free slots in 2 weeks</span>';
+  const d = new Date(n.date + "T00:00:00"), t = new Date(); t.setHours(0,0,0,0);
+  const diff = Math.round((d - t) / 864e5);
+  const day = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return `<span style="color:var(--success);font-weight:600">● ${day}, ${esc(n.time)}</span>`;
+}
+
+function renderDocCards(docs) {
+  const grid = document.getElementById("doc-grid");
+  document.getElementById("doc-empty").style.display = docs.length ? "none" : "block";
+  if (!docs.length) { grid.innerHTML = ""; return; }
+  grid.innerHTML = docs.map(d => `
+    <div class="doctor-card" data-spec="${esc(d.specialization)}" data-id="${d.id}" onclick="selectDoctor(${d.id})" tabindex="0"
+         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDoctor(${d.id})}" role="button" aria-label="Choose ${esc(d.full_name)}">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="pav" style="width:44px;height:44px;font-size:14px;background:${avatarColor(d.full_name)}">${esc(initialsOf(d.full_name))}</span>
+        <div style="flex:1;min-width:0">
+          <div class="doctor-card-name truncate">${esc(d.full_name)}</div>
+          <div class="dc-spec">${SPEC_ICON[d.specialization]||""} ${esc(d.specialization)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        ${d.rating ? `<span class="spec-pill" style="background:#fffbeb;color:#b45309">★ ${d.rating} (${d.review_count})</span>` : `<span class="spec-pill" style="background:#eff6ff;color:#1d4ed8">New</span>`}
+        ${d.experience_years != null ? `<span class="spec-pill" style="background:#f1f5f9;color:#475569">${esc(d.experience_years)} yrs</span>` : ""}
+        ${d.consultation_fee != null ? `<span class="spec-pill" style="background:#f1f5f9;color:#475569">₹${esc(d.consultation_fee)}</span>` : ""}
+      </div>
+      <div class="doctor-card-hours" style="margin-top:10px">${nextLabel(d.next_available)}</div>
+      <div class="doctor-card-days">${esc(d.working_start_time)}–${esc(d.working_end_time)} · ${esc(d.working_days.map(x => x.slice(0,3)).join(", "))}</div>
+    </div>`).join("");
+}
+
+function selectDoctor(id) {
+  selectedDoc = allDoctors.find(d => d.id === id);
+  if (!selectedDoc) return;
+  // Highlight selected card
+  document.querySelectorAll(".doctor-card").forEach(c => c.classList.toggle("selected", +c.dataset.id === id));
+  // Show doctor recap in step 2
+  const initials = selectedDoc.full_name.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2);
+  document.getElementById("step2-doctor-card").innerHTML = `
+    <div class="doctor-profile-card" style="padding:16px 20px">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div class="doctor-avatar" style="width:50px;height:50px;font-size:16px">${esc(initials)}</div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--text-primary)">${esc(selectedDoc.full_name)}</div>
+          <div class="dc-spec" style="margin-top:3px">${SPEC_ICON[selectedDoc.specialization]||""} ${selectedDoc.specialization} &nbsp;·&nbsp; ${selectedDoc.working_start_time}–${selectedDoc.working_end_time}</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="goStep(1)">Change</button>
+      </div>
+    </div>`;
+  // Reset slots + draw the next 14 days (non-working days disabled)
+  document.getElementById("bk-date").value = "";
+  document.getElementById("bk-time").value = "";
+  document.getElementById("bk-slot-grid").innerHTML = '<p style="font-size:12px;color:var(--text-muted)">Pick a day above.</p>';
+  const names = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  document.getElementById("bk-days").innerHTML = Array.from({ length: 14 }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    const iso = localISO(d), works = selectedDoc.working_days.includes(names[d.getDay()]);
+    return `<button type="button" class="day-chip" data-iso="${iso}" ${works ? "" : "disabled"} onclick="pickDay('${iso}')"
+      aria-label="${d.toDateString()}${works ? "" : ", not working"}">
+      <small>${i === 0 ? "Today" : d.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>${d.getDate()}</b>
+      <span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></button>`;
+  }).join("");
+  goStep(2);
+  const first = document.querySelector("#bk-days .day-chip:not([disabled])");
+  if (first) pickDay(first.dataset.iso);
+}
+
+function pickDay(iso) {
+  document.getElementById("bk-date").value = iso;
+  document.querySelectorAll("#bk-days .day-chip").forEach(b => b.classList.toggle("on", b.dataset.iso === iso));
+  loadBookSlots();
+}
+
+async function loadBookSlots() {
+  if (!selectedDoc) return;
+  const date = document.getElementById("bk-date").value;
+  const grid = document.getElementById("bk-slot-grid");
+  if (!date) { grid.innerHTML='<p style="font-size:12px;color:var(--text-muted)">Select a date above.</p>'; return; }
+  document.getElementById("bk-time").value = "";
+  grid.innerHTML = '<span class="spinner" style="width:18px;height:18px;border-top-color:var(--primary);border-width:2px"></span>';
+  try {
+    const slots = await Appointments.availability(selectedDoc.id, date);
+    if (!slots.length) {
+      grid.innerHTML='<p style="font-size:12px;color:var(--text-muted)">No free slots this day. The doctor may be fully booked, off duty, or on leave. Try another date.</p>'; return;
+    }
+    const groups = [["🌅 Morning", s => s < "12:00"], ["☀️ Afternoon", s => s >= "12:00" && s < "17:00"], ["🌙 Evening", s => s >= "17:00"]];
+    grid.innerHTML = groups.map(([name, test]) => {
+      const list = slots.filter(test);
+      return list.length ? `<div class="slot-group"><h4>${name} · ${list.length}</h4><div class="slot-grid">${
+        list.map(t => `<button type="button" class="slot-btn" data-t="${t}">${t}</button>`).join("")}</div></div>` : "";
+    }).join("");
+    grid.querySelectorAll(".slot-btn").forEach(btn => btn.onclick = () => {
+      grid.querySelectorAll(".slot-btn").forEach(b => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      document.getElementById("bk-time").value = btn.dataset.t;
+    });
+  } catch(e) {
+    grid.innerHTML = `<p style="font-size:12px;color:var(--danger)">${esc(e.message)}</p>`;
+  }
+}
+
+function goStep3() {
+  const date = document.getElementById("bk-date").value;
+  const time = document.getElementById("bk-time").value;
+  if (!date) { showAlert2("book-alert-2","Please select a date.","danger"); return; }
+  if (!time) { showAlert2("book-alert-2","Please select a time slot.","danger"); return; }
+  // Build confirm summary
+  document.getElementById("confirm-summary").innerHTML = `
+    <div class="confirm-row"><span class="confirm-key">Doctor</span><span class="confirm-val">${esc(selectedDoc.full_name)}</span></div>
+    <div class="confirm-row"><span class="confirm-key">Specialization</span><span class="confirm-val"><span class="spec-pill ${SPEC_CLS[selectedDoc.specialization]||''}">${selectedDoc.specialization}</span></span></div>
+    <div class="confirm-row"><span class="confirm-key">Date</span><span class="confirm-val">${formatDate(date)}</span></div>
+    <div class="confirm-row"><span class="confirm-key">Time</span><span class="confirm-val cell-mono">${time} – ${addThirty(time)}</span></div>`;
+  goStep(3);
+}
+
+function addThirty(t) {
+  const [h,m]=t.split(":").map(Number);
+  const total=h*60+m+30;
+  return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0");
+}
+
+async function bookAppointment() {
+  const reason = document.getElementById("bk-reason").value.trim();
+  if (!reason || reason.length < 5) { showAlert2("book-alert-3","Please enter at least 5 characters for the reason.","danger"); return; }
+  const btn = document.getElementById("bk-btn"); setLoading(btn,true);
+  document.getElementById("book-alert-3").style.display = "none";
+  try {
+    await Appointments.create({
+      patient_id: patientId,
+      doctor_id:  selectedDoc.id,
+      appointment_date: document.getElementById("bk-date").value,
+      start_time: document.getElementById("bk-time").value,
+      reason,
+    });
+    showAlert("alert-box","Appointment booked successfully!","success");
+    showSection("dashboard", document.getElementById("nav-dash"));
+    loadDashboard();
+  } catch(err) {
+    showAlert2("book-alert-3", err.message, "danger");
+  } finally { setLoading(btn,false); }
+}
+
+function showAlert2(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = "alert alert-"+type;
+  el.textContent = msg;
+  el.style.display = "flex";
+}
+
+/* ─── Profile ─────────────────────────────────────────────────── */
+function loadProfile() { Profile.mount("profile-root"); }
+
+/* ─── Reschedule ──────────────────────────────────────────────── */
+async function cancelAppt(id) {
+  if(!confirm("Cancel this appointment?"))return;
+  try { await Appointments.cancel(id); showAlert("alert-box","Appointment cancelled.","success"); loadDashboard(); loadAllAppointments(allApptPage); }
+  catch(err) { showAlert("alert-box",err.message,"danger"); }
+}
+
+async function openReschedule(apptId,doctorId) {
+  document.getElementById("rs-id").value=apptId;
+  document.getElementById("rs-doctor-id").value=doctorId;
+  document.getElementById("rs-date").value="";
+  document.getElementById("rs-time").value="";
+  document.getElementById("rs-slot-grid").innerHTML='<p style="font-size:12px;color:var(--text-muted)">Select date first.</p>';
+  document.getElementById("rs-alert").style.display="none";
+  openModal("reschedule-modal");
+}
+
+async function loadRsSlots() {
+  const docId=document.getElementById("rs-doctor-id").value;
+  const date=document.getElementById("rs-date").value;
+  const grid=document.getElementById("rs-slot-grid");
+  if(!docId||!date)return;
+  grid.innerHTML='<span class="spinner" style="width:16px;height:16px;border-top-color:var(--primary);border-width:2px"></span>';
+  try {
+    const slots=await Appointments.availability(docId,date);
+    document.getElementById("rs-time").value="";
+    if(!slots.length){grid.innerHTML='<p style="font-size:12px;color:var(--text-muted)">No slots available.</p>';return;}
+    grid.innerHTML="";
+    slots.forEach(s=>{const btn=document.createElement("button");btn.type="button";btn.className="slot-btn";btn.textContent=s;btn.onclick=()=>{document.querySelectorAll("#rs-slot-grid .slot-btn").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");document.getElementById("rs-time").value=s;};grid.appendChild(btn);});
+  } catch(e){grid.innerHTML=`<p style="font-size:12px;color:var(--danger)">${esc(e.message)}</p>`;}
+}
+
+async function doReschedule() {
+  const id=document.getElementById("rs-id").value;
+  const payload={appointment_date:document.getElementById("rs-date").value,start_time:document.getElementById("rs-time").value};
+  if(!payload.appointment_date||!payload.start_time){const al=document.getElementById("rs-alert");al.className="alert alert-danger";al.textContent="Please select a date and time slot.";al.style.display="flex";return;}
+  const btn=document.getElementById("rs-btn");setLoading(btn,true);
+  try {
+    await Appointments.reschedule(id,payload);
+    closeModal("reschedule-modal");
+    showAlert("alert-box","Appointment rescheduled.","success");
+    loadDashboard(); loadAllAppointments(allApptPage);
+  } catch(err){const al=document.getElementById("rs-alert");al.className="alert alert-danger";al.textContent=err.message;al.style.display="flex";}
+  finally{setLoading(btn,false);}
+}
+
+// Min date for booking
+const todayStr=localISO();
+["bk-date","rs-date"].forEach(id=>{const el=document.getElementById(id);if(el)el.min=todayStr;});
+
+loadReviewed().then(loadDashboard);
+loadPatientCharts();
+if (location.hash === "#book") showSection("book", document.getElementById("nav-book"));
+</script>
+</body>
+</html>

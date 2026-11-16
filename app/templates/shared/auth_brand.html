@@ -1,0 +1,59 @@
+<!-- Left brand panel for Sign in / Sign up. Expects brand_title (HTML-safe literal) from the page. -->
+<aside class="auth-brand" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+
+  <a href="/" class="ab-logo" tabindex="-1">
+    <span><svg width="20" height="20" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/></svg></span>
+    MediCare
+  </a>
+
+  <div class="ab-main">
+    <span class="ab-kicker"><i></i>Booking open today</span>
+    <h2 class="ab-title">{{ brand_title | safe }}</h2>
+    <p class="ab-sub">Book trusted specialists, get prescriptions online and keep your whole medical history in one secure place.</p>
+    <ul class="ab-list">
+      <li><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Live availability, book in under a minute</li>
+      <li><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Digital prescriptions right after your visit</li>
+      <li><svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>Reminders and updates, nothing missed</li>
+    </ul>
+
+    <figure class="ab-review">
+      <div class="ab-review-stars" id="abr-stars">★★★★★</div>
+      <p id="abr-text">“Booked in under a minute and my prescription was in my account right after the visit.”</p>
+      <figcaption class="ab-review-who">
+        <span class="ab-review-av" id="abr-av">SG</span>
+        <span><strong id="abr-name">Sofia G.</strong><span id="abr-doc">Verified patient</span></span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <div class="ab-foot">
+    <div class="ab-stat"><strong id="ab-doctors">20+</strong><span>Specialist doctors</span></div>
+    <span class="ab-sep"></span>
+    <div class="ab-stat"><strong id="ab-specs">5</strong><span>Specialties</span></div>
+    <span class="ab-sep"></span>
+    <div class="ab-stat"><strong id="ab-rating">★ 4.8</strong><span>Average rating</span></div>
+  </div>
+</aside>
+<script>
+  // Live numbers from the clinic (falls back to the defaults above)
+  fetch("/api/v1/public/stats").then(r => r.json()).then(s => {
+    document.getElementById("ab-doctors").textContent = s.doctors;
+    document.getElementById("ab-specs").textContent = s.specialties;
+    if (s.avg_rating) {
+      document.getElementById("ab-rating").textContent = "★ " + s.avg_rating;
+    }
+  }).catch(() => {});
+
+  // Show a real recent review (falls back to the default text above)
+  fetch("/api/v1/public/reviews").then(r => r.json()).then(list => {
+    const r = list[0];
+    if (!r) return;
+    const n = Math.max(1, Math.min(5, +r.rating || 5));  // clamp: number only, safe for innerHTML
+    document.getElementById("abr-stars").innerHTML = "★".repeat(n) + '<span style="opacity:.3">' + "★".repeat(5 - n) + "</span>";
+    document.getElementById("abr-text").textContent = "“" + r.comment + "”";
+    document.getElementById("abr-name").textContent = r.patient;
+    document.getElementById("abr-av").textContent = r.patient.split(" ").map(w => w[0]).join("").slice(0, 2);
+    document.getElementById("abr-doc").textContent = "Visited " + r.doctor;
+  }).catch(() => {});
+</script>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patients — MediCare Admin</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/charts.css">
+</head>
+<body>
+<div class="layout">
+  {% include "shared/sidebar_admin.html" %}
+  <div class="main-content">
+    <div class="topbar">
+      <h1>Patients</h1>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" onclick="openCreateModal()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Patient
+        </button>
+        <span class="role-badge admin">Admin</span>
+      </div>
+    </div>
+    <div class="page-content">
+      <div id="alert-box" class="alert" style="display:none"></div>
+
+      <div class="kpi-grid" id="kpis"></div>
+      <div class="ch-grid g3">
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Gender</span></div><div id="ch-gender"></div></div>
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Age groups</span></div><div id="ch-age"></div></div>
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Blood groups</span><span class="ch-sub">from profiles</span></div><div id="ch-blood"></div></div>
+      </div>
+      <div class="ch-card mb-24"><div class="ch-head"><span class="ch-title">New patient registrations</span><span class="ch-sub">last 6 months</span></div><div id="ch-new"></div></div>
+
+      <div class="card mb-16"><div class="card-body">
+        <div class="filters-bar">
+          <div class="form-group"><label class="form-label">Name</label>
+            <input type="text" id="f-name" class="form-control" placeholder="Search name…"></div>
+          <div class="form-group"><label class="form-label">Email</label>
+            <input type="email" id="f-email" class="form-control" placeholder="Search email…"></div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select id="f-status" class="form-control"><option value="">All</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+          <div class="form-group" style="align-self:flex-end;display:flex;gap:8px">
+            <button class="btn btn-primary" onclick="loadPatients(1)">Search</button>
+            <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+          </div>
+        </div>
+      </div></div>
+
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Patient</th><th>Age</th><th>Gender</th><th>Contact</th><th>Visits</th><th>Last visit</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="patients-tbody">
+              <tr class="loading-row"><td colspan="8" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="page-info" style="color:var(--text-muted)">—</span>
+          <div class="pagination-controls" id="page-controls"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create Patient Modal -->
+<div class="modal-overlay" id="create-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Add Patient</span><button class="modal-close" onclick="closeModal('create-modal')">✕</button></div>
+    <div class="modal-body">
+      <div id="create-alert" class="alert" style="display:none"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name *</label><input type="text" id="c-name" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Date of Birth *</label><input type="date" id="c-dob" class="form-control"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Gender *</label>
+          <select id="c-gender" class="form-control"><option value="">—</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+        <div class="form-group"><label class="form-label">Contact *</label><input type="tel" id="c-contact" class="form-control" placeholder="+447700900000"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Email *</label><input type="email" id="c-email" class="form-control"></div>
+      <div class="form-group"><label class="form-label">Allergies</label><textarea id="c-allergies" class="form-control" rows="2"></textarea></div>
+      <div class="form-group"><label class="form-label">Password *</label><input type="password" id="c-password" class="form-control"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('create-modal')">Cancel</button>
+      <button class="btn btn-primary" id="create-btn" onclick="createPatient()">Create Patient</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Patient Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Edit Patient</span><button class="modal-close" onclick="closeModal('edit-modal')">✕</button></div>
+    <div class="modal-body">
+      <div id="edit-alert" class="alert" style="display:none"></div>
+      <input type="hidden" id="edit-id">
+      <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="e-name" class="form-control"></div>
+      <div class="form-group"><label class="form-label">Contact Number</label><input type="tel" id="e-contact" class="form-control"></div>
+      <div class="form-group"><label class="form-label">Allergies</label><textarea id="e-allergies" class="form-control" rows="2"></textarea></div>
+      <div style="background:var(--surface-alt);border:1px solid var(--glass-border);border-radius:var(--radius-sm);padding:14px;font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px">
+        <div><span style="color:var(--text-muted);font-size:10px;font-weight:700;text-transform:uppercase">Email</span><br><span id="e-email-d" style="color:var(--text-secondary)">—</span></div>
+        <div><span style="color:var(--text-muted);font-size:10px;font-weight:700;text-transform:uppercase">DOB</span><br><span id="e-dob-d" style="color:var(--text-secondary)">—</span></div>
+        <div><span style="color:var(--text-muted);font-size:10px;font-weight:700;text-transform:uppercase">Gender</span><br><span id="e-gender-d" style="color:var(--text-secondary)">—</span></div>
+        <div><span style="color:var(--text-muted);font-size:10px;font-weight:700;text-transform:uppercase">Status</span><br><span id="e-status-d">—</span></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('edit-modal')">Cancel</button>
+      <button class="btn btn-primary" id="edit-btn" onclick="savePatient()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+{% include "shared/modals.html" %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+  if (!requireAuth("admin")) {}
+  const user = getUser();
+  document.getElementById("sidebar-user-name").textContent = user?.email || "";
+  document.getElementById("sidebar-avatar").textContent = (user?.email||"AD").substring(0,2).toUpperCase();
+  document.getElementById("nav-patients").classList.add("active");
+
+  let currentPage = 1, pstats = {};
+  const I = Charts.ICONS;
+  const ageOf = dob => { const d = new Date(dob + "T00:00:00"), t = new Date(); let a = t.getFullYear() - d.getFullYear();
+    if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
+
+  async function loadInsights() {
+    try {
+      const x = await apiFetch("/insights/admin");
+      pstats = x.patients;
+      const all = Object.values(pstats), total = x.gender.reduce((s, g) => s + g.count, 0);
+      const returning = all.filter(p => p.completed >= 2).length;
+      Charts.kpis("kpis", [
+        { label: "Total patients", value: total, sub: "registered", tone: "blue", icon: I.users },
+        { label: "New this month", value: x.kpis.new_patients_this_month, sub: "registrations", tone: "green", icon: I.trend },
+        { label: "Average age", value: x.kpis.avg_age ?? "—", sub: "years", tone: "violet", icon: I.user },
+        { label: "Returning", value: returning, sub: "2+ completed visits", tone: "teal", icon: I.heart },
+        { label: "Visits completed", value: all.reduce((s, p) => s + p.completed, 0), sub: "all patients", tone: "amber", icon: I.check },
+      ]);
+      Charts.donut("ch-gender", x.gender.map(g => ({ label: g.label, value: g.count })), { title: "Gender", centerLabel: "patients" });
+      Charts.hbars("ch-age", x.age_groups.map(a => ({ label: a.label + " yrs", value: a.count })), { title: "Age groups", color: "#8b5cf6" });
+      Charts.bars("ch-blood", x.blood_groups.map(b => ({ label: b.label, value: b.count })), { title: "Blood groups", color: "#ef4444", empty: "Patients haven't added blood groups yet" });
+      Charts.area("ch-new", x.new_patients.map(n => ({ label: Charts.monthLabel(n.month), value: n.count })), { title: "New patients", color: "#10b981" });
+    } catch (e) { showAlert("alert-box", e.message, "danger"); }
+  }
+
+  async function loadPatients(page = 1) {
+    currentPage = page;
+    const params = { page, page_size: 10 };
+    const n = document.getElementById("f-name").value.trim();
+    const e = document.getElementById("f-email").value.trim();
+    const s = document.getElementById("f-status").value;
+    if (n) params.name = n; if (e) params.email = e; if (s) params.status = s;
+
+    const tbody = document.getElementById("patients-tbody");
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="8" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>';
+    try {
+      const data = await Patients.list(params);
+      if (!data.items.length) { tbody.innerHTML='<tr><td colspan="8" class="empty-state"><p>No patients found</p></td></tr>'; updatePagination(data); return; }
+      tbody.innerHTML = data.items.map(p => { const s = pstats[p.id] || { completed: 0, total: 0, last_visit: null }; return `
+        <tr>
+          <td><div class="pcell"><span class="pav" style="background:${avatarColor(p.full_name)}">${esc(initialsOf(p.full_name))}</span>
+            <div style="min-width:0">${patientLink(p.id, p.full_name)}<div class="text-sm text-muted truncate">${esc(p.email)}</div></div></div></td>
+          <td>${ageOf(p.date_of_birth)}</td>
+          <td style="text-transform:capitalize">${esc(p.gender)}</td>
+          <td style="font-size:12.5px">${esc(p.contact_number)}</td>
+          <td><strong>${s.completed}</strong> <span class="text-muted text-sm">/ ${s.total}</span></td>
+          <td style="font-size:12.5px">${s.last_visit ? formatDate(s.last_visit) : '<span class="text-muted">—</span>'}</td>
+          <td>${badgeHtml(p.status)}</td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-outline btn-sm" onclick="openHistory(${p.id})" style="margin-right:4px">History</button>
+            <button class="btn btn-secondary btn-sm" onclick="viewPatient(${p.id})" style="margin-right:4px">Edit</button>
+            ${p.status==="active" ? `<button class="btn btn-danger btn-sm" onclick="deactivatePatient(${p.id})">Deactivate</button>` : ""}
+          </td>
+        </tr>`; }).join("");
+      updatePagination(data);
+    } catch (err) { tbody.innerHTML=`<tr><td colspan="8" class="empty-state"><p>${esc(err.message)}</p></td></tr>`; }
+  }
+
+  function updatePagination(data) {
+    document.getElementById("page-info").textContent = `Page ${data.page} of ${Math.max(1,data.pages)} (${data.total} total)`;
+    const ctrl = document.getElementById("page-controls"); ctrl.innerHTML = "";
+    for (let i=1;i<=data.pages;i++){const btn=document.createElement("button");btn.className="page-btn"+(i===data.page?" active":"");btn.textContent=i;btn.onclick=()=>loadPatients(i);ctrl.appendChild(btn);}
+  }
+
+  function clearFilters() { ["f-name","f-email","f-status"].forEach(id=>document.getElementById(id).value=""); loadPatients(1); }
+
+  function openCreateModal() {
+    ["c-name","c-dob","c-gender","c-contact","c-email","c-allergies","c-password"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("create-alert").style.display="none"; openModal("create-modal");
+  }
+
+  async function createPatient() {
+    const payload = { full_name:document.getElementById("c-name").value.trim(), date_of_birth:document.getElementById("c-dob").value, gender:document.getElementById("c-gender").value, contact_number:document.getElementById("c-contact").value.trim(), email:document.getElementById("c-email").value.trim(), allergies:document.getElementById("c-allergies").value.trim()||null, password:document.getElementById("c-password").value };
+    const btn=document.getElementById("create-btn"); setLoading(btn,true);
+    try { await Patients.create(payload); closeModal("create-modal"); showAlert("alert-box","Patient created.","success"); loadPatients(currentPage); }
+    catch(err){const al=document.getElementById("create-alert");al.className="alert alert-danger";al.textContent=err.message;al.style.display="flex";}
+    finally{setLoading(btn,false);}
+  }
+
+  async function viewPatient(id) {
+    try {
+      const p = await Patients.get(id);
+      document.getElementById("edit-id").value=p.id;
+      document.getElementById("e-name").value=p.full_name;
+      document.getElementById("e-contact").value=p.contact_number;
+      document.getElementById("e-allergies").value=p.allergies||"";
+      document.getElementById("e-email-d").textContent=p.email;
+      document.getElementById("e-dob-d").textContent=formatDate(p.date_of_birth);
+      document.getElementById("e-gender-d").textContent=p.gender;
+      document.getElementById("e-status-d").innerHTML=badgeHtml(p.status);
+      document.getElementById("edit-alert").style.display="none"; openModal("edit-modal");
+    } catch(err){showAlert("alert-box",err.message,"danger");}
+  }
+
+  async function savePatient() {
+    const id=document.getElementById("edit-id").value;
+    const payload={full_name:document.getElementById("e-name").value.trim(),contact_number:document.getElementById("e-contact").value.trim(),allergies:document.getElementById("e-allergies").value.trim()||null};
+    const btn=document.getElementById("edit-btn"); setLoading(btn,true);
+    try{await Patients.update(id,payload);closeModal("edit-modal");showAlert("alert-box","Patient updated.","success");loadPatients(currentPage);}
+    catch(err){const al=document.getElementById("edit-alert");al.className="alert alert-danger";al.textContent=err.message;al.style.display="flex";}
+    finally{setLoading(btn,false);}
+  }
+
+  async function deactivatePatient(id){
+    if(!confirm("Deactivate this patient?"))return;
+    try{await Patients.deactivate(id);showAlert("alert-box","Patient deactivated.","success");loadPatients(currentPage);}
+    catch(err){showAlert("alert-box",err.message,"danger");}
+  }
+
+  loadInsights().then(() => loadPatients(1));
+</script>
+</body>
+</html>

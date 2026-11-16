@@ -1,0 +1,69 @@
+<!-- Shared modals: visit notes / prescription + patient history + review (used by admin, doctor, patient pages) -->
+<div class="modal-overlay" id="notes-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="vn-title">
+    <div class="modal-header">
+      <span class="modal-title" id="vn-title">Visit notes and prescription</span>
+      <button class="modal-close" onclick="closeModal('notes-modal')" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="vn-alert" class="alert" style="display:none" role="status"></div>
+      <p class="text-sm text-muted mb-16" id="vn-meta"></p>
+      <div class="form-group">
+        <label class="form-label" for="vn-diagnosis">Diagnosis</label>
+        <textarea id="vn-diagnosis" class="form-control" rows="2" maxlength="2000"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="vn-prescription">Prescription</label>
+        <textarea id="vn-prescription" class="form-control" rows="4" maxlength="4000" placeholder="Paracetamol 500mg — 1 tab twice daily × 5 days"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="vn-notes">Advice</label>
+        <textarea id="vn-notes" class="form-control" rows="3" maxlength="4000"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="printNotes()">Print</button>
+      <button class="btn btn-secondary" onclick="closeModal('notes-modal')">Close</button>
+      <button class="btn btn-primary" id="vn-save" onclick="saveNotes()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="history-modal">
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="hist-title">
+    <div class="modal-header">
+      <span class="modal-title" id="hist-title">Patient history</span>
+      <button class="modal-close" onclick="closeModal('history-modal')" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" id="hist-body"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="review-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rv-title" style="max-width:480px">
+    <div class="modal-header">
+      <span class="modal-title" id="rv-title">Rate your visit</span>
+      <button class="modal-close" onclick="closeModal('review-modal')" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="rv-alert" class="alert" style="display:none" role="status"></div>
+      <p class="text-secondary mb-16">How was your visit with <strong id="rv-doctor"></strong>?</p>
+      <fieldset class="stars mb-16">
+        <legend class="sr-only">Rating</legend>
+        <input type="radio" id="rv5" name="rv-stars" value="5"><label for="rv5" title="Excellent">★</label>
+        <input type="radio" id="rv4" name="rv-stars" value="4"><label for="rv4" title="Good">★</label>
+        <input type="radio" id="rv3" name="rv-stars" value="3"><label for="rv3" title="Okay">★</label>
+        <input type="radio" id="rv2" name="rv-stars" value="2"><label for="rv2" title="Poor">★</label>
+        <input type="radio" id="rv1" name="rv-stars" value="1"><label for="rv1" title="Bad">★</label>
+      </fieldset>
+      <div class="form-group">
+        <label class="form-label" for="rv-comment">Comment <span class="text-muted">(optional)</span></label>
+        <textarea id="rv-comment" class="form-control" rows="3" maxlength="500" placeholder="What went well? What could be better?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('review-modal')">Cancel</button>
+      <button class="btn btn-primary" id="rv-save" onclick="submitReview()">Submit review</button>
+    </div>
+  </div>
+</div>

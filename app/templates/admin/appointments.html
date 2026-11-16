@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Appointments — MediCare Admin</title>
+
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/charts.css">
+
+  <style>
+    /* wide table scrolls inside its card */
+    .table-wrapper table { min-width:1050px; }
+  </style>
+</head>
+<body>
+<div class="layout">
+  {% include "shared/sidebar_admin.html" %}
+  <div class="main-content">
+    <div class="topbar">
+      <h1>Appointments</h1>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" onclick="openBookModal()">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Book Appointment
+        </button>
+        <span class="role-badge admin">Admin</span>
+      </div>
+    </div>
+    <div class="page-content">
+      <div id="alert-box" class="alert" style="display:none"></div>
+
+      <div class="kpi-grid" id="kpis"></div>
+      <div class="ch-grid g2">
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Appointments — last 6 months</span><span class="ch-sub">by outcome</span></div><div id="ch-monthly"></div></div>
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Status split</span></div><div id="ch-status"></div></div>
+      </div>
+      <div class="ch-grid g2e">
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Busiest weekdays</span></div><div id="ch-weekday"></div></div>
+        <div class="ch-card"><div class="ch-head"><span class="ch-title">Peak hours</span><span class="ch-sub">appointment start time</span></div><div id="ch-hours"></div></div>
+      </div>
+
+      <div class="seg" id="status-tabs" role="tablist" aria-label="Filter by status">
+        <button type="button" class="on" data-s="" onclick="setStatus('')">All <span id="t-all">·</span></button>
+        <button type="button" data-s="scheduled" onclick="setStatus('scheduled')">Scheduled <span id="t-scheduled">·</span></button>
+        <button type="button" data-s="completed" onclick="setStatus('completed')">Completed <span id="t-completed">·</span></button>
+        <button type="button" data-s="cancelled" onclick="setStatus('cancelled')">Cancelled <span id="t-cancelled">·</span></button>
+      </div>
+
+      <div class="card mb-16"><div class="card-body">
+        <div class="filters-bar">
+          <div class="form-group"><label class="form-label">Date</label><input type="date" id="f-date" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Doctor ID</label><input type="number" id="f-doctor" class="form-control" placeholder="ID"></div>
+          <div class="form-group"><label class="form-label">Patient ID</label><input type="number" id="f-patient" class="form-control" placeholder="ID"></div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select id="f-status" class="form-control"><option value="">All</option><option value="scheduled">Scheduled</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
+          <div class="form-group" style="align-self:flex-end;display:flex;gap:8px;flex:0 0 auto;min-width:0">
+            <button class="btn btn-primary" onclick="loadAppointments(1)">Filter</button>
+            <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+            <button class="btn btn-outline" id="export-btn" onclick="doExport()">Export CSV</button>
+          </div>
+        </div>
+      </div></div>
+
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>#</th><th>Patient</th><th>Doctor</th><th>Specialization</th><th>Date & Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="appt-tbody">
+              <tr class="loading-row"><td colspan="8" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="page-info" style="color:var(--text-muted)">—</span>
+          <div class="pagination-controls" id="page-controls"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Book / Reschedule Modal -->
+<div class="modal-overlay" id="book-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="book-title">Book Appointment</span><button class="modal-close" onclick="closeModal('book-modal')">✕</button></div>
+    <div class="modal-body">
+      <div id="book-alert" class="alert" style="display:none"></div>
+      <input type="hidden" id="book-appt-id">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Patient ID *</label><input type="number" id="b-patient" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Doctor *</label>
+          <select id="b-doctor" class="form-control" onchange="onDoctorChange()"><option value="">— Select Doctor —</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date *</label><input type="date" id="b-date" class="form-control" onchange="loadSlots()"></div>
+        <div class="form-group">
+          <label class="form-label">Time Slot *</label>
+          <div class="slot-grid" id="slot-grid"><p style="font-size:12px;color:var(--text-muted)">Select doctor and date first.</p></div>
+          <input type="hidden" id="b-time">
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Reason *</label><textarea id="b-reason" class="form-control" rows="2" placeholder="Reason for visit (min 5 chars)"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('book-modal')">Cancel</button>
+      <button class="btn btn-primary" id="book-btn" onclick="saveAppointment()">Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reschedule Modal -->
+<div class="modal-overlay" id="reschedule-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">Reschedule Appointment</span><button class="modal-close" onclick="closeModal('reschedule-modal')">✕</button></div>
+    <div class="modal-body">
+      <div id="reschedule-alert" class="alert" style="display:none"></div>
+      <input type="hidden" id="r-appt-id"><input type="hidden" id="r-doctor-id">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">New Date *</label><input type="date" id="r-date" class="form-control" onchange="loadRescheduleSlots()"></div>
+        <div class="form-group">
+          <label class="form-label">New Time Slot *</label>
+          <div class="slot-grid" id="r-slot-grid"><p style="font-size:12px;color:var(--text-muted)">Select date first.</p></div>
+          <input type="hidden" id="r-time">
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Reason (optional update)</label><textarea id="r-reason" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('reschedule-modal')">Cancel</button>
+      <button class="btn btn-primary" id="reschedule-btn" onclick="doReschedule()">Reschedule</button>
+    </div>
+  </div>
+</div>
+
+{% include "shared/modals.html" %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+  if (!requireAuth("admin")) {}
+  const user = getUser();
+  document.getElementById("sidebar-user-name").textContent = user?.email || "";
+  document.getElementById("sidebar-avatar").textContent = (user?.email||"AD").substring(0,2).toUpperCase();
+  document.getElementById("nav-appointments").classList.add("active");
+
+  const SPEC_CLS = {"Cardiology":"spec-Cardiology","Paediatrics":"spec-Paediatrics","General Medicine":"spec-General","Dermatology":"spec-Dermatology","Orthopedics":"spec-Orthopedics"};
+  let currentPage = 1;
+  let allDoctors = [];
+  const I = Charts.ICONS;
+
+  function setStatus(s) {
+    document.getElementById("f-status").value = s;
+    document.querySelectorAll("#status-tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === s));
+    loadAppointments(1);
+  }
+
+  async function loadInsights() {
+    try {
+      const x = await apiFetch("/insights/admin"), k = x.kpis;
+      const st = Object.fromEntries(x.status.map(s => [s.label, s.count]));
+      Charts.kpis("kpis", [
+        { label: "Today", value: k.today, sub: "appointments", tone: "violet", icon: I.cal },
+        { label: "Upcoming", value: k.upcoming, sub: "scheduled ahead", tone: "blue", icon: I.clock },
+        { label: "Completed", value: st.completed || 0, sub: `${k.completion_rate}% of all`, tone: "green", icon: I.check },
+        { label: "Cancelled", value: st.cancelled || 0, sub: `${k.cancellation_rate}% cancellation rate`, tone: "red", icon: I.x },
+        { label: "All time", value: k.total, sub: "appointments", tone: "teal", icon: I.trend },
+      ]);
+      document.getElementById("t-all").textContent = k.total;
+      ["scheduled", "completed", "cancelled"].forEach(s => document.getElementById("t-" + s).textContent = st[s] || 0);
+      Charts.stacked("ch-monthly", x.monthly);
+      Charts.donut("ch-status", x.status.map(s => ({ label: s.label, value: s.count })), { title: "Status" });
+      Charts.bars("ch-weekday", x.weekday.map(w => ({ label: w.label, value: w.count })), { title: "Weekdays", highlight: true, color: "#6366f1" });
+      Charts.bars("ch-hours", x.hours.filter(h => +h.label.slice(0, 2) >= 8 && +h.label.slice(0, 2) <= 18)
+        .map(h => ({ label: h.label.slice(0, 2), value: h.count })), { title: "Peak hours", highlight: true, color: "#06b6d4" });
+    } catch (e) { showAlert("alert-box", e.message, "danger"); }
+  }
+
+  async function init() {
+    try {
+      const data = await Doctors.list({ status:"active", page_size:100 });
+      allDoctors = data.items;
+      const sel = document.getElementById("b-doctor");
+      allDoctors.forEach(d => { const o=document.createElement("option"); o.value=d.id; o.textContent=`${d.full_name} (${d.specialization})`; sel.appendChild(o); });
+    } catch(e) {}
+    loadAppointments(1);
+  }
+
+  async function loadAppointments(page = 1) {
+    currentPage = page;
+    const params = { page, page_size: 10 };
+    const d=document.getElementById("f-date").value, doc=document.getElementById("f-doctor").value, pat=document.getElementById("f-patient").value, s=document.getElementById("f-status").value;
+    if(d) params.appointment_date=d; if(doc) params.doctor_id=doc; if(pat) params.patient_id=pat; if(s) params.status=s;
+
+    const tbody = document.getElementById("appt-tbody");
+    tbody.innerHTML='<tr class="loading-row"><td colspan="8" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>';
+    try {
+      const data = await Appointments.list(params);
+      if (!data.items.length) { tbody.innerHTML='<tr><td colspan="8" class="empty-state"><p>No appointments found</p></td></tr>'; updatePagination(data); return; }
+      tbody.innerHTML = data.items.map(a => `
+        <tr>
+          <td style="color:var(--text-muted);font-size:12px">#${a.id}</td>
+          <td><div class="pcell"><span class="pav" style="background:${avatarColor(a.patient?.full_name||a.patient_id)}">${esc(initialsOf(a.patient?.full_name||"#"))}</span>${patientLink(a.patient_id, a.patient?.full_name||"#"+a.patient_id)}</div></td>
+          <td>${esc(a.doctor?.full_name||"#"+a.doctor_id)}</td>
+          <td>${a.doctor?.specialization?`<span class="spec-pill ${SPEC_CLS[a.doctor.specialization]||''}">${a.doctor.specialization}</span>`:"—"}</td>
+          <td><span class="cell-mono" style="font-size:12px">${formatDate(a.appointment_date)}<br>${a.start_time}–${a.end_time}</span></td>
+          <td style="max-width:150px" class="truncate">${esc(a.reason)}</td>
+          <td>${badgeHtml(a.status)}</td>
+          <td style="white-space:nowrap">
+            ${a.status==="scheduled"?`<button class="btn btn-warning btn-sm" style="margin-right:3px" onclick="openReschedule(${a.id},${a.doctor_id})">Reschedule</button>`:""}
+            ${a.status==="scheduled"?`<button class="btn btn-danger btn-sm" style="margin-right:3px" onclick="cancelAppt(${a.id})">Cancel</button>`:""}
+            ${a.status==="scheduled"?`<button class="btn btn-success btn-sm" onclick="completeAppt(${a.id})">Complete</button>`:""}
+            ${a.status==="completed"?`<button class="btn btn-outline btn-sm" onclick="openNotes(${a.id}, false)">Notes</button>`:""}
+          </td>
+        </tr>`).join("");
+      updatePagination(data);
+    } catch(err) { tbody.innerHTML=`<tr><td colspan="8" class="empty-state"><p>${esc(err.message)}</p></td></tr>`; }
+  }
+
+  function updatePagination(data) {
+    document.getElementById("page-info").textContent=`Page ${data.page} of ${Math.max(1,data.pages)} (${data.total} total)`;
+    const ctrl=document.getElementById("page-controls");ctrl.innerHTML="";
+    for(let i=1;i<=data.pages;i++){const btn=document.createElement("button");btn.className="page-btn"+(i===data.page?" active":"");btn.textContent=i;btn.onclick=()=>loadAppointments(i);ctrl.appendChild(btn);}
+  }
+
+  async function doExport() {
+    const btn = document.getElementById("export-btn");
+    btn.disabled = true;
+    try {
+      await exportCsv({
+        appointment_date: document.getElementById("f-date").value,
+        doctor_id: document.getElementById("f-doctor").value,
+        patient_id: document.getElementById("f-patient").value,
+        status: document.getElementById("f-status").value,
+      });
+    } catch (e) { showAlert("alert-box", e.message, "danger"); }
+    finally { btn.disabled = false; }
+  }
+
+  function clearFilters(){["f-date","f-doctor","f-patient","f-status"].forEach(id=>document.getElementById(id).value="");setStatus("");}
+
+  function openBookModal(){
+    document.getElementById("book-appt-id").value=""; document.getElementById("b-patient").value=""; document.getElementById("b-doctor").value="";
+    document.getElementById("b-date").value=""; document.getElementById("b-time").value=""; document.getElementById("b-reason").value="";
+    document.getElementById("slot-grid").innerHTML='<p style="font-size:12px;color:var(--text-muted)">Select doctor and date first.</p>';
+    document.getElementById("book-alert").style.display="none"; document.getElementById("book-title").textContent="Book Appointment";
+    openModal("book-modal");
+  }
+
+  async function onDoctorChange(){if(document.getElementById("b-date").value)loadSlots();}
+
+  async function loadSlots(){
+    const docId=document.getElementById("b-doctor").value, date=document.getElementById("b-date").value;
+    const grid=document.getElementById("slot-grid");
+    if(!docId||!date){grid.innerHTML='<p style="font-size:12px;color:var(--text-muted)">Select doctor and date first.</p>';return;}
+    grid.innerHTML='<span class="spinner" style="width:16px;height:16px;border-color:var(--border);border-top-color:var(--primary)"></span>';
+    try{
+      const slots=await Appointments.availability(docId,date);
+      document.getElementById("b-time").value="";
+      if(!slots.length){grid.innerHTML='<p style="font-size:12px;color:var(--text-muted)">No available slots.</p>';return;}
+      grid.innerHTML="";
+      slots.forEach(s=>{const btn=document.createElement("button");btn.type="button";btn.className="slot-btn";btn.textContent=s;btn.onclick=()=>{document.querySelectorAll("#slot-grid .slot-btn").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");document.getElementById("b-time").value=s;};grid.appendChild(btn);});
+    }catch(e){grid.innerHTML=`<p style="font-size:12px;color:var(--danger)">${esc(e.message)}</p>`;}
+  }
+
+  async function saveAppointment(){
+    const payload={patient_id:parseInt(document.getElementById("b-patient").value),doctor_id:parseInt(document.getElementById("b-doctor").value),appointment_date:document.getElementById("b-date").value,start_time:document.getElementById("b-time").value,reason:document.getElementById("b-reason").value.trim()};
+    const btn=document.getElementById("book-btn");setLoading(btn,true);
+    try{await Appointments.create(payload);closeModal("book-modal");showAlert("alert-box","Appointment booked.","success");loadAppointments(currentPage);loadInsights();}
+    catch(err){const al=document.getElementById("book-alert");al.className="alert alert-danger";al.textContent=err.message;al.style.display="flex";}
+    finally{setLoading(btn,false);}
+  }
+
+  async function openReschedule(apptId,doctorId){
+    document.getElementById("r-appt-id").value=apptId;document.getElementById("r-doctor-id").value=doctorId;
+    document.getElementById("r-date").value="";document.getElementById("r-time").value="";document.getElementById("r-reason").value="";
+    document.getElementById("r-slot-grid").innerHTML='<p style="font-size:12px;color:var(--text-muted)">Select date first.</p>';
+    document.getElementById("reschedule-alert").style.display="none"; openModal("reschedule-modal");
+  }
+
+  async function loadRescheduleSlots(){
+    const docId=document.getElementById("r-doctor-id").value,date=document.getElementById("r-date").value,grid=document.getElementById("r-slot-grid");
+    if(!docId||!date)return;
+    grid.innerHTML='<span class="spinner" style="width:16px;height:16px;border-color:var(--border);border-top-color:var(--primary)"></span>';
+    try{
+      const slots=await Appointments.availability(docId,date);document.getElementById("r-time").value="";
+      if(!slots.length){grid.innerHTML='<p style="font-size:12px;color:var(--text-muted)">No available slots.</p>';return;}
+      grid.innerHTML="";
+      slots.forEach(s=>{const btn=document.createElement("button");btn.type="button";btn.className="slot-btn";btn.textContent=s;btn.onclick=()=>{document.querySelectorAll("#r-slot-grid .slot-btn").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");document.getElementById("r-time").value=s;};grid.appendChild(btn);});
+    }catch(e){grid.innerHTML=`<p style="font-size:12px;color:var(--danger)">${esc(e.message)}</p>`;}
+  }
+
+  async function doReschedule(){
+    const id=document.getElementById("r-appt-id").value;
+    const payload={appointment_date:document.getElementById("r-date").value,start_time:document.getElementById("r-time").value};
+    const reason=document.getElementById("r-reason").value.trim(); if(reason)payload.reason=reason;
+    const btn=document.getElementById("reschedule-btn");setLoading(btn,true);
+    try{await Appointments.reschedule(id,payload);closeModal("reschedule-modal");showAlert("alert-box","Appointment rescheduled.","success");loadAppointments(currentPage);}
+    catch(err){const al=document.getElementById("reschedule-alert");al.className="alert alert-danger";al.textContent=err.message;al.style.display="flex";}
+    finally{setLoading(btn,false);}
+  }
+
+  async function cancelAppt(id){
+    if(!confirm("Cancel this appointment?"))return;
+    try{await Appointments.cancel(id);showAlert("alert-box","Appointment cancelled.","success");loadAppointments(currentPage);loadInsights();}
+    catch(err){showAlert("alert-box",err.message,"danger");}
+  }
+
+  async function completeAppt(id){
+    if(!confirm("Mark this appointment as completed?"))return;
+    try{await Appointments.complete(id);showAlert("alert-box","Appointment completed.","success");loadAppointments(currentPage);loadInsights();}
+    catch(err){showAlert("alert-box",err.message,"danger");}
+  }
+
+  loadInsights();
+  init();
+</script>
+</body>
+</html>

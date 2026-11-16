@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctor Portal — MediCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/features.css">
+  <link rel="stylesheet" href="/static/css/profile.css">
+  <link rel="stylesheet" href="/static/css/charts.css">
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-inner">
+        <div class="sidebar-logo-icon">
+          <svg width="20" height="20" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/></svg>
+        </div>
+        <div>
+          <h2>MediCare</h2>
+          <p>Doctor Portal</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <a href="#" class="nav-item active" id="nav-overview" onclick="showSection('overview',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Overview
+      </a>
+      <a href="#" class="nav-item" id="nav-appointments" onclick="showSection('appointments',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        My Appointments
+      </a>
+      <a href="#" class="nav-item" id="nav-leave" onclick="showSection('leave',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 15l6 0"/></svg>
+        Leave Days
+      </a>
+      <a href="#" class="nav-item" id="nav-reviews" onclick="showSection('reviews',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7-6.5-4.5L5.5 20l2-7L2 9h7z"/></svg>
+        My Reviews
+      </a>
+      <a href="#" class="nav-item" id="nav-profile" onclick="showSection('profile',this)">
+        <svg class="nav-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        My Profile
+      </a>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar" id="avatar-initials">DR</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-name">Doctor</div>
+          <div class="sidebar-user-role">Doctor</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm w-full" onclick="Auth.logout()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Logout
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main-content">
+    <div class="topbar">
+      <h1 id="page-title">Overview</h1>
+      <div class="topbar-right">
+        <span class="role-badge doctor">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Doctor
+        </span>
+        <span id="topbar-email" style="font-size:12px;color:var(--text-muted)"></span>
+      </div>
+    </div>
+
+    <div class="page-content">
+      <div id="alert-box" class="alert" style="display:none"></div>
+
+      <!-- ══ OVERVIEW SECTION ══ -->
+      <div id="section-overview">
+        <!-- Welcome -->
+        <section class="welcome">
+          <div>
+            <h2 id="hero-name">Welcome back 👋</h2>
+            <p id="hero-sub">Loading your day…</p>
+          </div>
+          <div class="welcome-actions">
+            <button class="btn btn-white2" onclick="document.getElementById('queue-tbody').scrollIntoView({behavior:'smooth',block:'center'})">Today's queue</button>
+            <button class="btn btn-glass" onclick="showSection('leave',document.getElementById('nav-leave'))">Leave days</button>
+            <button class="btn btn-glass" onclick="showSection('profile',document.getElementById('nav-profile'))">My profile</button>
+          </div>
+        </section>
+
+        <!-- Stats -->
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+          <div class="stat-card purple">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <div class="stat-label">Total Appointments</div>
+            <div class="stat-value" id="s-total">—</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+            <div class="stat-label">Today</div>
+            <div class="stat-value" id="s-today">—</div>
+          </div>
+          <div class="stat-card teal">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+            <div class="stat-label">Upcoming</div>
+            <div class="stat-value" id="s-upcoming">—</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="s-completed">—</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg></div>
+            <div class="stat-label">Cancelled</div>
+            <div class="stat-value" id="s-cancelled">—</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+            <div class="stat-label">Scheduled</div>
+            <div class="stat-value" id="s-scheduled">—</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="ch-grid g2">
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">My appointments — last 6 months</span><span class="ch-sub">by outcome</span></div><div id="ch-monthly"></div></div>
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">Status split</span></div><div id="ch-status"></div></div>
+        </div>
+        <div class="ch-grid g2e">
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">My busiest weekdays</span></div><div id="ch-weekday"></div></div>
+          <div class="ch-card"><div class="ch-head"><span class="ch-title">At a glance</span></div><div class="kpi-grid" id="glance" style="margin:0;grid-template-columns:1fr 1fr"></div></div>
+        </div>
+
+        <!-- Today's queue -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <span class="card-title">Today's queue</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadQueue('queue-tbody')">Refresh</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Time</th><th>Patient</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="queue-tbody">
+                <tr class="loading-row"><td colspan="5"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Next appointments -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">
+              <svg width="15" height="15" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              Upcoming appointments
+            </span>
+            <button class="btn btn-secondary btn-sm" onclick="showSection('appointments',document.getElementById('nav-appointments'))">View All</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Reason</th><th>Status</th></tr></thead>
+              <tbody id="next-tbody">
+                <tr class="loading-row"><td colspan="5"><span class="spinner"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ APPOINTMENTS SECTION ══ -->
+      <div id="section-appointments" style="display:none">
+        <div class="seg" id="ap-tabs" role="tablist" aria-label="Filter by status">
+          <button type="button" class="on" data-s="" onclick="setApTab('')">All</button>
+          <button type="button" data-s="scheduled" onclick="setApTab('scheduled')">Upcoming</button>
+          <button type="button" data-s="completed" onclick="setApTab('completed')">Completed</button>
+          <button type="button" data-s="cancelled" onclick="setApTab('cancelled')">Cancelled</button>
+        </div>
+        <div class="card mb-16">
+          <div class="card-body">
+            <div class="filters-bar">
+              <div class="form-group" hidden>
+                <label class="form-label">Status</label>
+                <select id="af-status" class="form-control">
+                  <option value="">All</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="completed">Completed</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Date</label>
+                <input type="date" id="af-date" class="form-control">
+              </div>
+              <div class="form-group" style="align-self:flex-end">
+                <button class="btn btn-primary" onclick="loadMyAppointments(1)">Filter</button>
+                <button class="btn btn-secondary" onclick="clearApptFilters()">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ap-list" id="appt-tbody"><div class="empty-state"><span class="spinner"></span></div></div>
+        <div class="card mt-16">
+          <div class="pagination" style="border:none">
+            <span id="appt-page-info">—</span>
+            <div class="pagination-controls" id="appt-page-controls"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ LEAVE DAYS SECTION ══ -->
+      <div id="section-leave" style="display:none">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Block a date</span></div>
+            <div class="card-body">
+              <div id="lv-alert" class="alert" style="display:none" role="status"></div>
+              <p class="text-secondary text-sm mb-16">Patients can't book you on blocked dates. Existing bookings stay. Reschedule or cancel them yourself.</p>
+              <div class="form-group"><label class="form-label" for="lv-date">Date</label><input type="date" id="lv-date" class="form-control"></div>
+              <div class="form-group"><label class="form-label" for="lv-reason">Reason <span class="text-muted">(optional)</span></label><input id="lv-reason" class="form-control" maxlength="120" placeholder="Conference, holiday…"></div>
+              <button class="btn btn-primary" id="lv-btn" onclick="addLeave()">Block date</button>
+            </div>
+          </div>
+          <div class="ch-card">
+            <div class="ch-head"><span class="ch-title">Your calendar</span><span class="ch-sub">click a working day to block it</span></div>
+            <div id="lv-cal"></div>
+            <div class="cal-key">
+              <span><i style="background:#fff"></i>Working day</span>
+              <span><i style="background:#f8fafc"></i>Off day</span>
+              <span><i style="background:#fef2f2;border-color:#fecaca"></i>Leave</span>
+              <span><i style="background:#fff;box-shadow:inset 0 -4px 0 -1px #2563eb"></i>Has bookings</span>
+            </div>
+          </div>
+        </div>
+        <div class="card mt-16">
+          <div class="card-header"><span class="card-title">Upcoming leave</span><span class="text-sm text-muted" id="lv-count"></span></div>
+          <div class="card-body"><div class="leave-list" id="lv-list"><span class="spinner"></span></div></div>
+        </div>
+      </div>
+
+      <!-- ══ REVIEWS SECTION ══ -->
+      <div id="section-reviews" style="display:none">
+        <div class="ch-card mb-24"><div class="ch-head"><span class="ch-title">Your rating</span><span class="ch-sub">from verified, completed visits</span></div><div id="rv-summary"></div></div>
+        <div class="rv-cards" id="rv-list"><div class="empty-state"><span class="spinner"></span></div></div>
+      </div>
+
+      <!-- ══ PROFILE SECTION ══ -->
+      <div id="section-profile" style="display:none"><div id="profile-root"></div></div>
+    </div><!-- end page-content -->
+  </div><!-- end main-content -->
+</div><!-- end layout -->
+
+{% include "shared/modals.html" %}
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script src="/static/js/profile.js"></script>
+<script src="/static/js/charts.js"></script>
+<script>
+  if (!requireAuth("doctor")) { /* redirected */ }
+
+  const user = getUser();
+  document.getElementById("topbar-email").textContent = user?.email || "";
+
+  let apptPage = 1;
+  const SPEC_CLASS = {
+    "Cardiology": "spec-Cardiology",
+    "Paediatrics": "spec-Paediatrics",
+    "General Medicine": "spec-General",
+    "Dermatology": "spec-Dermatology",
+    "Orthopedics": "spec-Orthopedics",
+  };
+
+  function initials(name) {
+    return (name || "DR").split(" ").map(p => p[0]).join("").toUpperCase().slice(0,2);
+  }
+
+  function showSection(name, el) {
+    ["overview","appointments","leave","reviews","profile"].forEach(s => {
+      document.getElementById("section-" + s).style.display = s === name ? "" : "none";
+    });
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    if (el) el.classList.add("active");
+    const titles = { overview:"Overview", appointments:"My Appointments", leave:"Leave Days", reviews:"My Reviews", profile:"My Profile" };
+    document.getElementById("page-title").textContent = titles[name] || name;
+    if (name === "appointments") loadMyAppointments(1);
+    if (name === "profile") loadProfile();
+    if (name === "leave") loadLeaves();
+    if (name === "reviews") loadReviews();
+  }
+
+  // ── Leave days (calendar + list) ──
+  let docInfo = null, leaveCache = [], bookedDays = [];
+  function drawCalendar(y, m) {
+    const now = new Date(), marks = {};
+    bookedDays.forEach(d => marks[d] = "booked");
+    leaveCache.forEach(l => marks[l.leave_date] = "leave");
+    Charts.calendar("lv-cal", { year: y ?? now.getFullYear(), month: m ?? now.getMonth(), marks,
+      workDays: docInfo?.working_days || null, minISO: localISO(),
+      onPick: iso => { document.getElementById("lv-date").value = iso; document.getElementById("lv-reason").focus(); } });
+  }
+  async function loadLeaves() {
+    const box = document.getElementById("lv-list");
+    try {
+      const [list, ins] = await Promise.all([apiFetch("/leaves/mine"), apiFetch("/insights/me")]);
+      leaveCache = list; bookedDays = ins.booked_days;
+      document.getElementById("lv-count").textContent = list.length ? `${list.length} day${list.length === 1 ? "" : "s"} blocked` : "";
+      box.innerHTML = list.length ? list.map(l => `
+        <div class="leave-item">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="ap-date" style="width:58px;background:#fef2f2;color:#b91c1c"><b>${new Date(l.leave_date + "T00:00:00").getDate()}</b>
+              <small>${new Date(l.leave_date + "T00:00:00").toLocaleDateString("en-GB", { month: "short" })}</small></div>
+            <div><div class="leave-date">${new Date(l.leave_date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div>
+              <div class="leave-reason">${l.reason ? esc(l.reason) : "No reason added"}</div></div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="removeLeave(${l.id})" aria-label="Remove leave on ${formatDate(l.leave_date)}">Remove</button>
+        </div>`).join("") : '<div class="empty-state"><p>No leave planned</p><small>Pick a date on the calendar to block it.</small></div>';
+      drawCalendar();
+    } catch (err) { box.innerHTML = `<div class="empty-state"><p>${esc(err.message)}</p></div>`; }
+  }
+  async function addLeave() {
+    const date = document.getElementById("lv-date").value;
+    if (!date) { showAlert("lv-alert", "Pick a date first.", "danger"); return; }
+    const btn = document.getElementById("lv-btn"); setLoading(btn, true);
+    try {
+      const r = await apiFetch("/leaves", { method: "POST", body: JSON.stringify({ leave_date: date, reason: document.getElementById("lv-reason").value }) });
+      showAlert("lv-alert", r.existing_appointments
+        ? `Date blocked. You still have ${r.existing_appointments} booking(s) that day. Reschedule or cancel them.`
+        : "Date blocked.", r.existing_appointments ? "warning" : "success");
+      document.getElementById("lv-date").value = ""; document.getElementById("lv-reason").value = "";
+      loadLeaves();
+    } catch (err) { showAlert("lv-alert", err.message, "danger"); }
+    finally { setLoading(btn, false); }
+  }
+  async function removeLeave(id) {
+    if (!confirm("Remove this leave day? Patients will be able to book it again.")) return;
+    try { await apiFetch(`/leaves/${id}`, { method: "DELETE" }); loadLeaves(); }
+    catch (err) { showAlert("lv-alert", err.message, "danger"); }
+  }
+  document.getElementById("lv-date").min = localISO();
+
+  // ── Reviews ──
+  async function loadReviews() {
+    const box = document.getElementById("rv-list"), sum = document.getElementById("rv-summary");
+    try {
+      const [list, ins] = await Promise.all([apiFetch("/reviews/mine"), apiFetch("/insights/me")]);
+      if (!list.length) {
+        sum.innerHTML = '<div class="ch-empty">No reviews yet. Patients can rate a visit once it\'s completed.</div>';
+        box.innerHTML = ""; return;
+      }
+      const avg = list.reduce((s, r) => s + r.rating, 0) / list.length;
+      sum.innerHTML = `<div class="rd"><div class="rd-big"><b>${avg.toFixed(1)}</b>${starsHtml(avg)}
+          <div class="text-muted text-sm mt-8">${list.length} review${list.length === 1 ? "" : "s"}</div></div><div id="rv-dist"></div></div>`;
+      Charts.hbars("rv-dist", ins.rating_distribution.map(r => ({ label: "★".repeat(r.stars), value: r.count })),
+        { title: "Rating distribution", color: "#f59e0b" });
+      box.innerHTML = list.map(r => `
+        <article class="rv-card">${starsHtml(r.rating)}
+          <p>${r.comment ? "“" + esc(r.comment) + "”" : '<span class="text-muted">No comment left</span>'}</p>
+          <div class="rv-who"><span class="pav" style="background:${avatarColor(r.patient)}">${esc(initialsOf(r.patient))}</span>
+            <div><b>${esc(r.patient)}</b>${formatDate(r.created_at.slice(0, 10))}</div></div>
+        </article>`).join("");
+    } catch (err) { box.innerHTML = `<div class="empty-state"><p>${esc(err.message)}</p></div>`; }
+  }
+
+  // ── Overview charts ──
+  async function loadCharts() {
+    try {
+      const x = await apiFetch("/insights/me"), st = Object.fromEntries(x.status.map(s => [s.label, s.count]));
+      const total = (st.scheduled || 0) + (st.completed || 0) + (st.cancelled || 0);
+      Charts.stacked("ch-monthly", x.monthly);
+      Charts.donut("ch-status", x.status.map(s => ({ label: s.label, value: s.count })), { title: "Status" });
+      Charts.bars("ch-weekday", x.weekday.map(w => ({ label: w.label, value: w.count })), { title: "Weekdays", highlight: true, color: "#6366f1" });
+      const rated = x.rating_distribution.reduce((s, r) => s + r.count, 0);
+      const avg = rated ? (x.rating_distribution.reduce((s, r) => s + r.stars * r.count, 0) / rated).toFixed(1) : null;
+      Charts.kpis("glance", [
+        { label: "Unique patients", value: x.unique_patients, tone: "blue" },
+        { label: "Next 7 days", value: x.this_week, sub: "booked", tone: "violet" },
+        { label: "Completion", value: total ? Math.round((st.completed || 0) / total * 100) + "%" : "—", tone: "green" },
+        { label: "Rating", value: avg ? "★ " + avg : "—", sub: `${rated} review${rated === 1 ? "" : "s"}`, tone: "amber" },
+      ]);
+    } catch (e) {}
+  }
+
+  async function loadDashboard() {
+    try {
+      const d = await Dashboard.doctor();
+      docInfo = d;
+
+      // Sidebar & welcome
+      document.getElementById("sidebar-name").textContent = d.full_name;
+      document.getElementById("avatar-initials").textContent = initials(d.full_name);
+      document.getElementById("hero-name").textContent = `${greeting()}, ${d.full_name} 👋`;
+      document.getElementById("hero-sub").textContent =
+        `${d.today_appointments} patient${d.today_appointments === 1 ? "" : "s"} today · ${d.specialization} · ${d.working_hours}`;
+
+      // Stats
+      document.getElementById("s-total").textContent = d.total_appointments;
+      document.getElementById("s-today").textContent = d.today_appointments;
+      document.getElementById("s-upcoming").textContent = d.upcoming_appointments;
+      document.getElementById("s-completed").textContent = d.completed_appointments;
+      document.getElementById("s-cancelled").textContent = d.cancelled_appointments;
+      document.getElementById("s-scheduled").textContent = d.scheduled_appointments;
+
+      // Next appointments
+      const tbody = document.getElementById("next-tbody");
+      if (!d.next_appointments || !d.next_appointments.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><p>No upcoming appointments</p></td></tr>';
+      } else {
+        tbody.innerHTML = d.next_appointments.map(a => `
+          <tr>
+            <td><span class="cell-primary">${formatDate(a.appointment_date)}</span></td>
+            <td><span class="cell-mono">${a.start_time}–${a.end_time}</span></td>
+            <td>${patientLink(a.patient_id, a.patient?.full_name || "Patient #" + a.patient_id)}</td>
+            <td style="max-width:180px" class="truncate">${esc(a.reason)}</td>
+            <td>${badgeHtml(a.status)}</td>
+          </tr>`).join("");
+      }
+    } catch (err) {
+      showAlert("alert-box", "Failed to load dashboard: " + err.message, "danger");
+    }
+  }
+
+  function setApTab(st) {
+    document.getElementById("af-status").value = st;
+    document.querySelectorAll("#ap-tabs button").forEach(b => b.classList.toggle("on", b.dataset.s === st));
+    loadMyAppointments(1);
+  }
+
+  async function loadMyAppointments(page = 1) {
+    apptPage = page;
+    const params = { page, page_size: 10 };
+    const s = document.getElementById("af-status").value;
+    const d = document.getElementById("af-date").value;
+    if (s) params.status = s;
+    if (d) params.appointment_date = d;
+
+    const list = document.getElementById("appt-tbody");
+    list.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+    try {
+      // Server also forces this to the logged-in doctor
+      params.doctor_id = user.doctor_id;
+      const data = await Appointments.list(params);
+      if (!data.items.length) {
+        list.innerHTML = '<div class="ch-card empty-state"><p>No appointments found</p><small>Try another tab or date.</small></div>';
+        updatePagination(data); return;
+      }
+      list.innerHTML = data.items.map(a => {
+        const dt = new Date(a.appointment_date + "T00:00:00");
+        return `<article class="ap ${a.status}">
+          <div class="ap-date"><small>${dt.toLocaleDateString("en-GB", { weekday: "short" })}</small><b>${dt.getDate()}</b>
+            <small>${dt.toLocaleDateString("en-GB", { month: "short" })}</small></div>
+          <div class="ap-main">
+            <div class="ap-title">${patientLink(a.patient_id, a.patient?.full_name || "Patient #" + a.patient_id)} ${badgeHtml(a.status)}</div>
+            <div class="ap-meta"><span>🕒 ${a.start_time}–${a.end_time}</span><span class="truncate" style="max-width:420px">📝 ${esc(a.reason)}</span></div>
+          </div>
+          <div class="ap-actions">
+            <button class="btn btn-secondary btn-sm" onclick="openHistory(${a.patient_id})">History</button>
+            ${a.status !== "cancelled" ? `<button class="btn btn-outline btn-sm" onclick="openNotes(${a.id}, true)">Notes / Rx</button>` : ""}
+          </div>
+        </article>`;
+      }).join("");
+      updatePagination(data);
+    } catch (err) {
+      list.innerHTML = `<div class="ch-card empty-state"><p>${esc(err.message)}</p></div>`;
+    }
+  }
+
+  function updatePagination(data) {
+    document.getElementById("appt-page-info").textContent = `Page ${data.page} of ${data.pages || 1} (${data.total} total)`;
+    const ctrl = document.getElementById("appt-page-controls"); ctrl.innerHTML = "";
+    for (let i = 1; i <= (data.pages || 1); i++) {
+      const btn = document.createElement("button");
+      btn.className = "page-btn" + (i === data.page ? " active" : "");
+      btn.textContent = i; btn.onclick = () => loadMyAppointments(i); ctrl.appendChild(btn);
+    }
+  }
+
+  function clearApptFilters() {
+    document.getElementById("af-date").value = "";
+    setApTab("");
+  }
+
+  function loadProfile() { Profile.mount("profile-root"); }
+
+  loadDashboard();
+  loadCharts();
+  loadQueue("queue-tbody");
+</script>
+</body>
+</html>

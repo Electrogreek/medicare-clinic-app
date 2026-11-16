@@ -39,3 +39,21 @@ def test_me_insights(client, db):
     assert pat["doctors_seen"] == 1 and sum(s["count"] for s in pat["status"]) == 2
     _, atok = create_admin(db)
     assert client.get("/api/v1/insights/me", headers=auth_headers(atok)).status_code == 403
+
+
+def test_admin_notified_when_doctor_completes(client, db):
+    p, _, _ = create_patient_record(db)
+    d = create_doctor_record(db)
+    a = Appointment(patient_id=p.id, doctor_id=d.id, appointment_date=date.today(),
+                    start_time="10:00", end_time="10:30", reason="Routine checkup", status="scheduled")
+    db.add(a); db.commit(); db.refresh(a)
+    u = User(email="dd@t.com", password_hash=hash_password("Doctor@123"), role="doctor", doctor_id=d.id, is_active=True)
+    db.add(u); db.commit(); db.refresh(u)
+    dtok = create_access_token({"user_id": u.id, "role": "doctor", "email": "dd@t.com", "doctor_id": d.id})
+    _, atok = create_admin(db)
+    assert client.post(f"/api/v1/queue/{a.id}/complete", headers=auth_headers(dtok)).status_code == 200
+    items = client.get("/api/v1/notifications", headers=auth_headers(atok)).json()["items"]
+    assert any(n["message"].startswith("Visit completed") for n in items)
+    # the doctor who did it is not notified about their own action
+    mine = client.get("/api/v1/notifications", headers=auth_headers(dtok)).json()["items"]
+    assert not any(n["message"].startswith("Visit completed") for n in mine)

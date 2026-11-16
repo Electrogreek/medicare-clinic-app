@@ -461,6 +461,8 @@
           <div class="ap-actions">
             <button class="btn btn-secondary btn-sm" onclick="openHistory(${a.patient_id})">History</button>
             ${a.status !== "cancelled" ? `<button class="btn btn-outline btn-sm" onclick="openNotes(${a.id}, true)">Notes / Rx</button>` : ""}
+            ${a.status === "scheduled" && a.appointment_date <= localISO()
+              ? `<button class="btn btn-success btn-sm" onclick="markCompleted(${a.id})">✓ Mark completed</button>` : ""}
           </div>
         </article>`;
       }).join("");
@@ -468,6 +470,18 @@
     } catch (err) {
       list.innerHTML = `<div class="ch-card empty-state"><p>${esc(err.message)}</p></div>`;
     }
+  }
+
+  // Today's or past visit the doctor forgot to close in the queue (server blocks future dates + checks ownership)
+  async function markCompleted(id) {
+    if (!confirm("Mark this visit as completed? The patient will be notified and can view the prescription.")) return;
+    try {
+      await apiFetch(`/queue/${id}/complete`, { method: "POST" });
+      showAlert("alert-box", "Visit marked as completed.", "success");
+      loadMyAppointments(apptPage);
+      loadDashboard();
+      loadCharts();
+    } catch (e) { showAlert("alert-box", e.message, "danger"); }
   }
 
   function updatePagination(data) {

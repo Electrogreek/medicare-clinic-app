@@ -11,6 +11,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: TZ
+        value: Asia/Kolkata         # "today" = India date (queue, bookings), not UTC
       - key: APP_ENV
         value: production
       - key: JWT_SECRET_KEY

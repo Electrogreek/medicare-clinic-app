@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="/static/css/features.css">
   <link rel="stylesheet" href="/static/css/profile.css">
   <link rel="stylesheet" href="/static/css/charts.css">
+  <link rel="stylesheet" href="/static/css/live-queue.css">
+  {% include "shared/pwa_head.html" %}
 </head>
 <body>
 <div class="layout">
@@ -89,6 +91,9 @@
             <button class="btn btn-glass" onclick="showSection('profile',document.getElementById('nav-profile'))">My profile</button>
           </div>
         </section>
+
+        <!-- Live queue (today's visits only) -->
+        <div id="live-queue" hidden></div>
 
         <!-- Next appointment reminder -->
         <div class="reminder" id="reminder" hidden>
@@ -327,6 +332,7 @@
 <script src="/static/js/features.js"></script>
 <script src="/static/js/profile.js"></script>
 <script src="/static/js/charts.js"></script>
+<script src="/static/js/live-queue.js"></script>
 <script>
 if (!requireAuth("patient")) {}
 
@@ -774,6 +780,7 @@ const todayStr=localISO();
 
 loadReviewed().then(loadDashboard);
 loadPatientCharts();
+LiveQueue.start();
 if (location.hash === "#book") showSection("book", document.getElementById("nav-book"));
 </script>
 </body>

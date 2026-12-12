@@ -1,12 +1,13 @@
-"""Frontend router — serves Jinja2 HTML templates."""
+"""Frontend router — serves Jinja2 HTML templates + the installable-app (PWA) files."""
 from pathlib import Path
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from app.config import settings
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent.parent / "templates"))
+STATIC = Path(__file__).parent.parent.parent / "static"
 router = APIRouter(tags=["Frontend"])
 
 
@@ -26,6 +27,25 @@ async def login_page(request: Request):
 @router.get("/register", response_class=HTMLResponse)
 async def register_page(request: Request):
     return templates.TemplateResponse("auth/register.html", {"request": request})
+
+
+# ── Installable app (PWA) ────────────────────────────────────
+# Service worker must be served from the site root so it controls every page.
+
+@router.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    return FileResponse(STATIC / "sw.js", media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@router.get("/manifest.webmanifest", include_in_schema=False)
+async def manifest():
+    return FileResponse(STATIC / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@router.get("/offline", response_class=HTMLResponse, include_in_schema=False)
+async def offline(request: Request):
+    return templates.TemplateResponse("offline.html", {"request": request})
 
 
 # ── Admin ────────────────────────────────────────────────────

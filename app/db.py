@@ -38,6 +38,7 @@ def init_db(bind=None):
     # Import all models so SQLAlchemy knows about them
     from app.models import (  # noqa: F401
         user, patient, doctor, appointment, visit_note, notification, checkin, review, leave, enquiry, profile,
+        engagement,
     )
     target = bind or engine
     Base.metadata.create_all(bind=target)

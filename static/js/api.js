@@ -95,7 +95,8 @@ const Auth = {
     return apiFetch("/auth/me");
   },
 
-  logout() {
+  async logout() {
+    if (typeof Push !== "undefined") await Push.off();  // stop this device's alerts first (needs the token)
     clearToken();
     window.location.href = "/login";
   },

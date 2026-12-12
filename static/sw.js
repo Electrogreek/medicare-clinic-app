@@ -1,6 +1,6 @@
 /* MediCare service worker — makes the site installable + gives an offline screen.
    Health data (/api/*) is NEVER cached: it always goes straight to the network. */
-const VERSION = "mc-v1";
+const VERSION = "mc-v2";
 const SHELL = [
   "/offline",
   "/static/css/style.css",
@@ -45,4 +45,27 @@ self.addEventListener("fetch", (e) => {
     );
   }
   // everything else (API) → browser default, no caching
+});
+
+// ── Push alerts: show them even when the app is closed ──
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "MediCare", {
+    body: d.body || "",
+    icon: "/static/img/icon-192.png",
+    badge: "/static/img/icon-192.png",
+    data: { url: d.url || "/login" },
+  }));
+});
+
+// Tap on an alert → focus the open app, or open it
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      const open = wins.find((w) => new URL(w.url).origin === location.origin);
+      return open ? open.focus() : self.clients.openWindow(e.notification.data.url);
+    })
+  );
 });

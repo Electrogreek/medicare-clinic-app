@@ -17,7 +17,7 @@ from app.routers import (
     auth, patients, doctors, appointments, dashboard, frontend,
     visit_notes, search, queue, history, notifications,
     public, reviews, leaves, enquiries, profile, insights,
-    push, payments, jobs, clinics,
+    push, payments, jobs, clinics, video,
 )
 from app.services import push as push_alerts  # noqa: F401,E402 — registers 'every notification → phone push' hook
 
@@ -99,5 +99,5 @@ app.include_router(public.router)             # no login, no private data
 app.include_router(clinics.public_router)
 app.include_router(clinics.router)
 for r in (patients, doctors, appointments, dashboard, visit_notes, search, history,
-          reviews, leaves, enquiries, profile, insights, payments):
+          reviews, leaves, enquiries, profile, insights, payments, video):
     app.include_router(r.router, dependencies=CLINIC_SAFE)

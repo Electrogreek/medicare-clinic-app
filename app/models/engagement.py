@@ -1,4 +1,4 @@
-"""Push subscriptions, payments and sent-reminder log (new tables only: no migration needed)."""
+"""Push subscriptions, payments, sent-reminder log, video visits (new tables only: no migration needed)."""
 from datetime import datetime
 from typing import Optional
 from sqlalchemy import DateTime, ForeignKey, Integer, String, UniqueConstraint
@@ -42,3 +42,14 @@ class AppointmentReminder(Base):
     appointment_id: Mapped[int] = mapped_column(Integer, ForeignKey("appointments.id"), nullable=False, index=True)
     kind: Mapped[str] = mapped_column(String(10), nullable=False)  # day | soon
     sent_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class VideoVisit(Base):
+    """An appointment held as a video call. Row exists = online visit. Room name is random → unguessable link."""
+    __tablename__ = "video_visits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    appointment_id: Mapped[int] = mapped_column(Integer, ForeignKey("appointments.id"), nullable=False, unique=True)
+    room: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    doctor_joined_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)

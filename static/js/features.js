@@ -172,6 +172,7 @@ async function loadQueue(tbodyId, cols = 5) {
   const tbody = document.getElementById(tbodyId);
   const isDoctor = getUser()?.role === "doctor";
   try {
+    if (typeof Video !== "undefined") await Video.load();  // which visits are video calls
     const rows = await apiFetch("/queue/today");
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="${cols}" class="empty-state"><p>No patients booked for today</p></td></tr>`;
@@ -183,6 +184,7 @@ async function loadQueue(tbodyId, cols = 5) {
       if (isDoctor && (s === "waiting" || s === "checked_in")) act.push(`<button class="btn btn-primary btn-sm" onclick="queueAction(${a.id},'start','${tbodyId}',${cols})">Start</button>`);
       if (isDoctor && (s === "in_consult" || s === "completed")) act.push(`<button class="btn btn-outline btn-sm" onclick="openNotes(${a.id}, true)">Notes / Rx</button>`);
       if (isDoctor && s === "in_consult") act.push(`<button class="btn btn-success btn-sm" onclick="queueAction(${a.id},'complete','${tbodyId}',${cols})">Done</button>`);
+      if (isDoctor && typeof Video !== "undefined") act.push(Video.button(a));
       return `<tr>
         <td><span class="cell-mono">${esc(a.start_time)}</span></td>
         <td>${patientLink(a.patient_id, a.patient?.full_name || "Patient #" + a.patient_id)}</td>

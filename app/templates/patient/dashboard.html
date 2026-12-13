@@ -334,6 +334,7 @@
 <script src="/static/js/charts.js"></script>
 <script src="/static/js/live-queue.js"></script>
 <script src="/static/js/payments.js"></script>
+<script src="/static/js/video.js"></script>
 <script>
 if (!requireAuth("patient")) {}
 
@@ -449,7 +450,7 @@ function apptRow(a) {
     <td style="max-width:150px" class="truncate">${esc(a.reason)}</td>
     <td>${badgeHtml(a.status)}</td>
     <td style="white-space:nowrap">
-      ${Pay.button(a)}
+      ${Pay.button(a)}${Video.button(a)}
       ${a.status==="scheduled"?`<button class="btn btn-warning btn-sm" style="margin-right:3px" onclick="openReschedule(${a.id},${a.doctor_id})">Reschedule</button>`:""}
       ${a.status==="scheduled"?`<button class="btn btn-danger btn-sm" style="margin-right:3px" onclick="cancelAppt(${a.id})">Cancel</button>`:""}
       ${a.status==="scheduled"?`<button class="btn btn-secondary btn-sm" onclick="downloadIcs(apptCache[${a.id}])" title="Add to calendar" aria-label="Add to calendar">📅</button>`:""}
@@ -478,7 +479,7 @@ function apptCard(a) {
       <div class="ap-meta"><span>🕒 ${a.start_time}–${a.end_time}</span><span class="truncate" style="max-width:420px">📝 ${esc(a.reason)}</span></div>
     </div>
     <div class="ap-actions">
-      ${Pay.button(a)}
+      ${Pay.button(a)}${Video.button(a)}
       ${a.status==="scheduled"?`<button class="btn btn-secondary btn-sm" onclick="downloadIcs(apptCache[${a.id}])">📅 Calendar</button>
         <button class="btn btn-warning btn-sm" onclick="openReschedule(${a.id},${a.doctor_id})">Reschedule</button>
         <button class="btn btn-danger btn-sm" onclick="cancelAppt(${a.id})">Cancel</button>`:""}
@@ -784,7 +785,7 @@ async function doReschedule() {
 const todayStr=localISO();
 ["bk-date","rs-date"].forEach(id=>{const el=document.getElementById(id);if(el)el.min=todayStr;});
 
-Promise.all([loadReviewed(), Pay.load()]).then(loadDashboard);
+Promise.all([loadReviewed(), Pay.load(), Video.load()]).then(loadDashboard);
 loadPatientCharts();
 LiveQueue.start();
 if (location.hash === "#book") showSection("book", document.getElementById("nav-book"));

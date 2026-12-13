@@ -80,3 +80,25 @@ def require_patient_ownership(patient_id: int, current_user: User = Depends(get_
             )
         return current_user
     raise ForbiddenError("Access denied.")
+
+
+# ── Multi-clinic ────────────────────────────────────────────
+
+def require_clinic_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Dependency: a clinic owner/receptionist, tied to exactly one clinic."""
+    if current_user.role != "clinic_admin" or current_user.clinic_id is None:
+        raise ForbiddenError("This action is for clinic administrators.")
+    return current_user
+
+
+def block_clinic_admin(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> None:
+    """Router-level guard: clinic admins may ONLY use the clinic-scoped APIs.
+    Default-deny keeps every older endpoint (written before clinics existed) from leaking other clinics' data."""
+    if credentials is None:
+        return
+    try:
+        role = decode_access_token(credentials.credentials).get("role")
+    except JWTError:
+        return  # the endpoint's own auth check returns the proper 401
+    if role == "clinic_admin":
+        raise ForbiddenError("Clinic administrators use the clinic dashboard.")

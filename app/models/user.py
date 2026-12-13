@@ -14,7 +14,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[str] = mapped_column(
-        Enum("admin", "patient", "doctor", name="user_role"), nullable=False
+        Enum("admin", "patient", "doctor", "clinic_admin", name="user_role"), nullable=False
     )
     # For patient users — FK to patients table
     patient_id: Mapped[Optional[int]] = mapped_column(
@@ -23,6 +23,10 @@ class User(Base):
     # For doctor users — FK to doctors table
     doctor_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("doctors.id"), nullable=True
+    )
+    # For clinic_admin users — the one clinic they manage (platform admins have none)
+    clinic_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("clinics.id"), nullable=True
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(

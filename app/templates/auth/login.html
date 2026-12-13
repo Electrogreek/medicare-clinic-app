@@ -75,7 +75,7 @@
   (function() {
     const u = getUser(), t = getToken();
     if (u && t) {
-      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard" };
+      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard", clinic_admin: "/clinic/dashboard" };
       window.location.href = dest[u.role] || "/login";
     }
   })();
@@ -108,10 +108,10 @@
     setLoading(btn, true);
     try {
       const user = await Auth.login(email, password);
-      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard" };
+      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard", clinic_admin: "/clinic/dashboard" };
       // "Book" on the home page → straight to the booking wizard after sign-in
       const wantsBooking = new URLSearchParams(location.search).get("next") === "book";
-      window.location.href = (dest[user.role] || "/login") + (wantsBooking && user.role === "patient" ? "#book" : "");
+      window.location.href = (dest[user.role] || "/login") + (wantsBooking && user.role === "patient" ? (new URLSearchParams(location.search).get("clinic") ? "?clinic=" + encodeURIComponent(new URLSearchParams(location.search).get("clinic")) : "") + "#book" : "");
     } catch (err) {
       showAlert("alert-box", err.message || "Login failed.", "danger");
     } finally {

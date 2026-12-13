@@ -232,7 +232,7 @@ function requireAuth(expectedRole) {
     return false;
   }
   if (expectedRole && user.role !== expectedRole) {
-    const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard" };
+    const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard", clinic_admin: "/clinic/dashboard" };
     window.location.href = dest[user.role] || "/login";
     return false;
   }

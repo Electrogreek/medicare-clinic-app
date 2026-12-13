@@ -1,6 +1,7 @@
 """Doctor model."""
 from datetime import datetime
-from sqlalchemy import DateTime, Enum, Integer, String
+from typing import Optional
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -33,6 +34,8 @@ class Doctor(Base):
     status: Mapped[str] = mapped_column(
         Enum("active", "inactive", name="doctor_status"), default="active", nullable=False
     )
+    # Which clinic this doctor works at (multi-clinic). Filled for old rows on startup.
+    clinic_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("clinics.id"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, nullable=False
     )
@@ -44,6 +47,7 @@ class Doctor(Base):
     appointments: Mapped[list["Appointment"]] = relationship(  # type: ignore[name-defined]
         "Appointment", back_populates="doctor"
     )
+    clinic: Mapped[Optional["Clinic"]] = relationship("Clinic", lazy="joined")  # type: ignore[name-defined]
 
     @property
     def working_days_list(self) -> list[str]:

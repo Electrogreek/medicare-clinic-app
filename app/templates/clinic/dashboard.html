@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinic Console — MediCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/features.css">
+  <link rel="stylesheet" href="/static/css/profile.css">
+  <link rel="stylesheet" href="/static/css/clinic.css">
+  {% include "shared/pwa_head.html" %}
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Clinic menu">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-inner">
+        <div class="sidebar-logo-icon">
+          <svg width="20" height="20" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/></svg>
+        </div>
+        <div><h2 id="side-clinic">MediCare</h2><p>Clinic Console</p></div>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="sidebar-section-label">Menu</div>
+      <a href="#" class="nav-item active" data-s="overview">🏠&nbsp; Overview</a>
+      <a href="#" class="nav-item" data-s="queue">⏱&nbsp; Today's queue</a>
+      <a href="#" class="nav-item" data-s="appointments">📅&nbsp; Appointments</a>
+      <a href="#" class="nav-item" data-s="doctors">🩺&nbsp; Doctors</a>
+      <a href="#" class="nav-item" data-s="settings">⚙️&nbsp; Clinic details</a>
+      <a href="#" class="nav-item" data-s="plan">⭐&nbsp; Plan &amp; billing</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-user-avatar">CA</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="side-email">Clinic admin</div>
+          <div class="sidebar-user-role">Clinic admin</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm w-full" onclick="Auth.logout()">Logout</button>
+    </div>
+  </nav>
+
+  <div class="main-content">
+    <div class="topbar">
+      <h1 id="page-title">Overview</h1>
+      <div class="topbar-right"><span class="role-badge admin">Clinic admin</span></div>
+    </div>
+
+    <div class="page-content">
+      <div id="alert-box" class="alert" style="display:none" role="alert"></div>
+
+      <!-- ══ OVERVIEW ══ -->
+      <div id="section-overview">
+        <section class="welcome">
+          <div style="min-width:0">
+            <h2 id="hero-name">Welcome 👋</h2>
+            <p id="hero-sub">Share your booking link with patients:</p>
+            <div class="share-box">
+              <code id="share-url">…</code>
+              <button class="btn btn-white2 btn-sm" type="button" onclick="copyLink()">Copy</button>
+              <a class="btn btn-glass btn-sm" id="share-wa" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn-glass btn-sm" id="share-open" target="_blank" rel="noopener">Open</a>
+            </div>
+          </div>
+        </section>
+
+        <div id="setup-card" class="card mb-24" hidden>
+          <div class="card-header"><span class="card-title">🚀 Finish setting up</span></div>
+          <div style="padding:18px 22px;display:grid;gap:10px">
+            <div>1. <a href="#" onclick="go('doctors');openAddDoctor();return false">Add your first doctor</a> — they get their own login.</div>
+            <div>2. <a href="#" onclick="go('settings');return false">Add your address</a> so patients can find you.</div>
+            <div>3. Share your link on WhatsApp / Google Maps, or print it as a QR code at the desk.</div>
+          </div>
+        </div>
+
+        <div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+          <div class="stat-card blue"><div class="stat-label">Today</div><div class="stat-value" id="s-today">—</div></div>
+          <div class="stat-card teal"><div class="stat-label">Upcoming</div><div class="stat-value" id="s-upcoming">—</div></div>
+          <div class="stat-card green"><div class="stat-label">Completed this month</div><div class="stat-value" id="s-completed">—</div></div>
+          <div class="stat-card purple"><div class="stat-label">Patients this month</div><div class="stat-value" id="s-patients">—</div></div>
+          <div class="stat-card amber"><div class="stat-label">Online revenue (month)</div><div class="stat-value" id="s-revenue">—</div></div>
+          <div class="stat-card red"><div class="stat-label">Active doctors</div><div class="stat-value" id="s-doctors">—</div></div>
+        </div>
+      </div>
+
+      <!-- ══ QUEUE ══ -->
+      <div id="section-queue" hidden>
+        <div class="card mb-24">
+          <div class="card-header">
+            <span class="card-title">Today's queue · reception</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadQueue('queue-tbody')">Refresh</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="queue-tbody"><tr class="loading-row"><td colspan="5"><span class="spinner"></span></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ APPOINTMENTS ══ -->
+      <div id="section-appointments" hidden>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Appointments</span>
+            <div class="seg" role="tablist" aria-label="Which appointments">
+              <button class="active" data-w="upcoming" role="tab" aria-selected="true">Upcoming</button>
+              <button data-w="today" role="tab" aria-selected="false">Today</button>
+              <button data-w="past" role="tab" aria-selected="false">Past</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Date</th><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th><th>Paid</th><th></th></tr></thead>
+              <tbody id="appt-tbody"><tr class="loading-row"><td colspan="7"><span class="spinner"></span></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ DOCTORS ══ -->
+      <div id="section-doctors" hidden>
+        <div id="limit-note" class="alert alert-warning" style="display:none"></div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" id="doc-title">Doctors</span>
+            <button class="btn btn-primary btn-sm" onclick="openAddDoctor()">+ Add doctor</button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Name</th><th>Specialty</th><th>Hours</th><th>Fee</th><th>Login</th><th>Status</th><th></th></tr></thead>
+              <tbody id="doc-tbody"><tr class="loading-row"><td colspan="7"><span class="spinner"></span></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ SETTINGS ══ -->
+      <div id="section-settings" hidden>
+        <form class="card" id="settings-form" style="max-width:640px" novalidate>
+          <div class="card-header"><span class="card-title">Clinic details</span></div>
+          <div style="padding:22px">
+            <div class="form-group"><label class="form-label" for="c-name">Clinic name *</label><input id="c-name" class="form-control" maxlength="120" required></div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label" for="c-city">City *</label><input id="c-city" class="form-control" maxlength="60" required></div>
+              <div class="form-group"><label class="form-label" for="c-phone">Phone *</label><input id="c-phone" type="tel" class="form-control" maxlength="20" required></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="c-address">Address</label><input id="c-address" class="form-control" maxlength="250" placeholder="Shop 4, MG Road"></div>
+            <p class="text-muted text-sm">Your booking link stays the same when you rename the clinic.</p>
+            <button class="btn btn-primary" id="c-save" type="submit">Save</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ══ PLAN ══ -->
+      <div id="section-plan" hidden>
+        <div class="card mb-24">
+          <div class="plan-card">
+            <div>
+              <div class="text-muted text-sm">Current plan</div>
+              <div class="plan-name" id="plan-name">—</div>
+              <div class="text-muted text-sm" id="plan-sub"></div>
+              <div class="limit-bar" id="plan-bar" aria-hidden="true"><span style="width:0"></span></div>
+            </div>
+            <button class="btn btn-primary btn-lg" id="upgrade-btn" onclick="upgrade(this)">Upgrade to Pro</button>
+          </div>
+        </div>
+        <p class="text-muted text-sm">Pro is a one-time payment for 30 days (UPI, card or netbanking). No auto-debit — renew whenever you like; early renewals add to your remaining days.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add doctor -->
+<div class="modal-overlay" id="doctor-modal" role="dialog" aria-modal="true" aria-labelledby="dm-title">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="dm-title">Add doctor</span><button class="modal-close" aria-label="Close" onclick="closeModal('doctor-modal')">✕</button></div>
+    <div class="modal-body">
+      <div id="dm-alert" class="alert" style="display:none" role="alert"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="d-name">Full name *</label><input id="d-name" class="form-control" placeholder="Dr. Anita Iyer" maxlength="100"></div>
+        <div class="form-group"><label class="form-label" for="d-spec">Specialty *</label>
+          <select id="d-spec" class="form-control"><option value="">— Select —</option><option>General Medicine</option><option>Paediatrics</option><option>Cardiology</option><option>Dermatology</option><option>Orthopedics</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="d-phone">Phone *</label><input id="d-phone" type="tel" class="form-control" placeholder="98765 43210" maxlength="20"></div>
+        <div class="form-group"><label class="form-label" for="d-fee">Consultation fee (₹)</label><input id="d-fee" type="number" min="0" max="100000" class="form-control" placeholder="500"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="d-start">Starts</label><input id="d-start" type="time" class="form-control" value="09:00" step="1800"></div>
+        <div class="form-group"><label class="form-label" for="d-end">Ends</label><input id="d-end" type="time" class="form-control" value="17:00" step="1800"></div>
+      </div>
+      <fieldset class="form-group" style="border:0;padding:0">
+        <legend class="form-label">Working days *</legend>
+        <div class="days-grid" id="d-days">
+          {% for d in ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"] %}
+          <label class="day-check"><input type="checkbox" value="{{ d }}" {% if d != "Sunday" %}checked{% endif %}> {{ d[:3] }}</label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="d-email">Doctor's login email *</label><input id="d-email" type="email" class="form-control" autocomplete="off" maxlength="255"></div>
+        <div class="form-group"><label class="form-label" for="d-pass">Temporary password *</label><input id="d-pass" type="text" class="form-control" autocomplete="off" minlength="8" maxlength="72" placeholder="8+ characters"></div>
+      </div>
+      <p class="text-muted text-sm">Share the email and password with the doctor privately. They sign in at /login.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('doctor-modal')">Cancel</button>
+      <button class="btn btn-primary" id="dm-save" onclick="saveDoctor(this)">Add doctor</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script>
+if (!requireAuth("clinic_admin")) {}
+function patientLink(id, name) { return esc(name); }  // patient history is doctor-only; reception sees the name
+
+let clinic = null, apptWhen = "upcoming";
+const TITLES = { overview: "Overview", queue: "Today's queue", appointments: "Appointments", doctors: "Doctors", settings: "Clinic details", plan: "Plan & billing" };
+
+function go(s) {
+  Object.keys(TITLES).forEach(k => document.getElementById("section-" + k).hidden = k !== s);
+  document.querySelectorAll(".nav-item").forEach(a => {
+    a.classList.toggle("active", a.dataset.s === s);
+    a.toggleAttribute("aria-current", a.dataset.s === s);
+  });
+  document.getElementById("page-title").textContent = TITLES[s];
+  if (s === "queue") loadQueue("queue-tbody");
+  if (s === "appointments") loadAppts();
+  if (s === "doctors") loadDoctors();
+}
+document.querySelectorAll(".nav-item").forEach(a => a.addEventListener("click", e => { e.preventDefault(); go(a.dataset.s); }));
+
+async function loadClinic() {
+  clinic = await apiFetch("/clinic/me");
+  const url = location.origin + clinic.public_path;
+  document.getElementById("side-clinic").textContent = clinic.name;
+  document.getElementById("side-email").textContent = getUser()?.email || "";
+  document.getElementById("hero-name").textContent = `${clinic.name} 👋`;
+  document.getElementById("share-url").textContent = url;
+  document.getElementById("share-open").href = clinic.public_path;
+  document.getElementById("share-wa").href = "https://wa.me/?text=" + encodeURIComponent(`Book your appointment at ${clinic.name} online: ${url}`);
+  ["name", "city", "phone", "address"].forEach(k => document.getElementById("c-" + k).value = clinic[k] || "");
+  document.getElementById("setup-card").hidden = clinic.doctor_count > 0;
+
+  const limit = clinic.doctor_limit;
+  document.getElementById("plan-name").textContent = clinic.is_pro ? "Pro ⭐" : "Free";
+  document.getElementById("plan-sub").textContent = clinic.is_pro
+    ? `Unlimited doctors · active until ${new Date(clinic.pro_until + "Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+    : `${clinic.doctor_count} of ${limit} doctors used`;
+  document.getElementById("plan-bar").hidden = clinic.is_pro;
+  document.querySelector("#plan-bar span").style.width = limit ? Math.min(100, clinic.doctor_count / limit * 100) + "%" : "0";
+  const up = document.getElementById("upgrade-btn");
+  up.textContent = clinic.is_pro ? `Renew 30 days · ₹${clinic.pro_price}` : `Upgrade to Pro · ₹${clinic.pro_price}/month`;
+  up.disabled = !clinic.payments_enabled;
+  up.title = clinic.payments_enabled ? "" : "Online payment isn't set up on this server yet";
+}
+
+async function loadStats() {
+  try {
+    const s = await apiFetch("/clinic/stats");
+    document.getElementById("s-today").textContent = s.today;
+    document.getElementById("s-upcoming").textContent = s.upcoming;
+    document.getElementById("s-completed").textContent = s.completed_this_month;
+    document.getElementById("s-patients").textContent = s.patients_this_month;
+    document.getElementById("s-revenue").textContent = "₹" + s.online_revenue_this_month.toLocaleString("en-IN");
+    document.getElementById("s-doctors").textContent = s.doctors;
+  } catch (e) { showAlert("alert-box", e.message, "danger"); }
+}
+
+async function copyLink() {
+  try { await navigator.clipboard.writeText(document.getElementById("share-url").textContent); showAlert("alert-box", "Link copied ✓", "success"); }
+  catch { showAlert("alert-box", "Select the link and copy it manually.", "warning"); }
+}
+
+// ── appointments ──
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  apptWhen = b.dataset.w;
+  document.querySelectorAll(".seg button").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", x === b); });
+  loadAppts();
+}));
+
+async function loadAppts() {
+  const tb = document.getElementById("appt-tbody");
+  tb.innerHTML = '<tr class="loading-row"><td colspan="7"><span class="spinner"></span></td></tr>';
+  try {
+    const rows = await apiFetch(`/clinic/appointments?when=${apptWhen}`);
+    tb.innerHTML = rows.length ? rows.map(a => `<tr>
+      <td>${formatDate(a.date)}</td><td><span class="cell-mono">${esc(a.start_time)}</span></td>
+      <td>${esc(a.patient_name)}<div class="text-muted text-sm">${esc(a.patient_phone)}</div></td>
+      <td>${esc(a.doctor_name)}</td><td>${badgeHtml(a.status)}</td>
+      <td>${a.paid_online ? '<span class="badge badge-completed">Paid ✓</span>' : '<span class="text-muted">At clinic</span>'}</td>
+      <td>${a.status === "scheduled" ? `<button class="btn btn-danger btn-sm" onclick="cancelAppt(${a.id}, this)">Cancel</button>` : ""}</td>
+    </tr>`).join("") : '<tr><td colspan="7" class="empty-state"><p>Nothing here yet</p></td></tr>';
+  } catch (e) { tb.innerHTML = `<tr><td colspan="7" class="empty-state"><p>${esc(e.message)}</p></td></tr>`; }
+}
+
+async function cancelAppt(id, btn) {
+  if (!confirm("Cancel this appointment? The patient will be notified.")) return;
+  setLoading(btn, true);
+  try { await apiFetch(`/clinic/appointments/${id}/cancel`, { method: "POST" }); showAlert("alert-box", "Appointment cancelled.", "success"); }
+  catch (e) { showAlert("alert-box", e.message, "danger"); }
+  loadAppts(); loadStats();
+}
+
+// ── doctors ──
+async function loadDoctors() {
+  const tb = document.getElementById("doc-tbody");
+  try {
+    const docs = await apiFetch("/clinic/doctors");
+    const active = docs.filter(d => d.status === "active").length;
+    const note = document.getElementById("limit-note");
+    if (clinic && clinic.doctor_limit !== null && active >= clinic.doctor_limit) {
+      note.innerHTML = `You're using all ${clinic.doctor_limit} doctors on the Free plan. <a href="#" onclick="go('plan');return false">Upgrade to Pro</a> for unlimited doctors.`;
+      note.style.display = "flex";
+    } else note.style.display = "none";
+    document.getElementById("doc-title").textContent = `Doctors (${active} active)`;
+    tb.innerHTML = docs.length ? docs.map(d => `<tr>
+      <td><strong>${esc(d.full_name)}</strong><div class="text-muted text-sm">${esc(d.contact_number)}</div></td>
+      <td>${esc(d.specialization)}</td>
+      <td><span class="cell-mono">${esc(d.working_start_time)}–${esc(d.working_end_time)}</span><div class="text-muted text-sm">${d.working_days.map(x => x.slice(0, 3)).join(" ")}</div></td>
+      <td>${d.consultation_fee ? "₹" + d.consultation_fee : '<span class="text-muted">—</span>'}</td>
+      <td class="text-sm">${esc(d.email || "—")}</td>
+      <td>${badgeHtml(d.status)}</td>
+      <td><button class="btn btn-${d.status === "active" ? "danger" : "secondary"} btn-sm"
+          onclick="toggleDoctor(${d.id}, '${d.status === "active" ? "deactivate" : "activate"}', this)">${d.status === "active" ? "Deactivate" : "Activate"}</button></td>
+    </tr>`).join("") : '<tr><td colspan="7" class="empty-state"><p>No doctors yet — add your first one.</p></td></tr>';
+  } catch (e) { tb.innerHTML = `<tr><td colspan="7" class="empty-state"><p>${esc(e.message)}</p></td></tr>`; }
+}
+
+function openAddDoctor() {
+  ["d-name", "d-phone", "d-fee", "d-email", "d-pass"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("d-spec").value = "";
+  document.getElementById("dm-alert").style.display = "none";
+  openModal("doctor-modal");
+  document.getElementById("d-name").focus();
+}
+
+async function saveDoctor(btn) {
+  const v = id => document.getElementById(id).value.trim();
+  const fail = m => showAlert("dm-alert", m, "danger");
+  const days = [...document.querySelectorAll("#d-days input:checked")].map(c => c.value);
+  if (v("d-name").length < 2) return fail("Enter the doctor's name.");
+  if (!v("d-spec")) return fail("Choose a specialty.");
+  if (!/^\+?\d{10,15}$/.test(v("d-phone").replace(/[\s-]/g, ""))) return fail("Enter a valid phone number.");
+  if (!days.length) return fail("Pick at least one working day.");
+  if (v("d-end") <= v("d-start")) return fail("End time must be after start time.");
+  if (!/^\S+@\S+\.\S+$/.test(v("d-email"))) return fail("Enter the doctor's login email.");
+  if (v("d-pass").length < 8) return fail("Temporary password needs 8+ characters.");
+  setLoading(btn, true);
+  try {
+    await apiFetch("/clinic/doctors", { method: "POST", body: JSON.stringify({
+      full_name: v("d-name"), specialization: v("d-spec"), contact_number: v("d-phone"),
+      working_start_time: v("d-start"), working_end_time: v("d-end"), working_days: days,
+      consultation_fee: v("d-fee") === "" ? null : Number(v("d-fee")), email: v("d-email"), password: v("d-pass"),
+    }) });
+    closeModal("doctor-modal");
+    showAlert("alert-box", "Doctor added ✓ Share their login details with them.", "success");
+    await loadClinic(); loadDoctors(); loadStats();
+  } catch (e) { fail(e.message); }
+  finally { setLoading(btn, false); }
+}
+
+async function toggleDoctor(id, action, btn) {
+  if (action === "deactivate" && !confirm("Deactivate this doctor? They can't sign in and won't be bookable. Existing appointments stay.")) return;
+  setLoading(btn, true);
+  try { await apiFetch(`/clinic/doctors/${id}/${action}`, { method: "PATCH" }); }
+  catch (e) { showAlert("alert-box", e.message, "danger"); }
+  await loadClinic(); loadDoctors(); loadStats();
+}
+
+// ── settings ──
+document.getElementById("settings-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = id => document.getElementById(id).value.trim();
+  if (v("c-name").length < 3 || v("c-city").length < 2) return showAlert("alert-box", "Clinic name and city are required.", "danger");
+  const btn = document.getElementById("c-save"); setLoading(btn, true);
+  try {
+    await apiFetch("/clinic/me", { method: "PUT", body: JSON.stringify({ name: v("c-name"), city: v("c-city"), phone: v("c-phone"), address: v("c-address") }) });
+    showAlert("alert-box", "Saved ✓", "success"); loadClinic();
+  } catch (err) { showAlert("alert-box", err.message, "danger"); }
+  finally { setLoading(btn, false); }
+});
+
+// ── plan (Razorpay) ──
+function checkoutScript() {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = ok; s.onerror = () => fail(new Error("Couldn't reach the payment page. Check your internet."));
+    document.head.appendChild(s);
+  });
+}
+async function upgrade(btn) {
+  setLoading(btn, true);
+  try {
+    const [o] = await Promise.all([apiFetch("/clinic/upgrade/order", { method: "POST" }), checkoutScript()]);
+    new Razorpay({
+      key: o.key_id, order_id: o.order_id, amount: o.amount, currency: o.currency, name: o.name,
+      description: o.description, prefill: o.prefill, image: "/static/img/icon-192.png", theme: { color: "#2563eb" },
+      handler: async r => {
+        try { await apiFetch("/clinic/upgrade/verify", { method: "POST", body: JSON.stringify(r) }); showAlert("alert-box", "You're on Pro ⭐ Thank you!", "success"); }
+        catch (e) { showAlert("alert-box", e.message, "danger"); }
+        await loadClinic(); setLoading(btn, false);
+      },
+      modal: { ondismiss: () => setLoading(btn, false) },
+    }).open();
+  } catch (e) { showAlert("alert-box", e.message, "danger"); setLoading(btn, false); }
+}
+
+(async () => {
+  try { await loadClinic(); } catch (e) { return showAlert("alert-box", e.message, "danger"); }
+  loadStats();
+  if (new URLSearchParams(location.search).get("welcome")) showAlert("alert-box", "🎉 Your clinic is live! Add a doctor to start taking bookings.", "success");
+  setInterval(() => { if (!document.hidden && !document.getElementById("section-queue").hidden) loadQueue("queue-tbody"); }, 30000);
+})();
+</script>
+</body>
+</html>

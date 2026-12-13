@@ -547,7 +547,9 @@ async function loadAllDoctors() {
     const rate = Object.fromEntries(pub.map(p => [p.id, p]));
     allDoctors = data.items.map(d => ({ ...d, rating: rate[d.id]?.rating, review_count: rate[d.id]?.review_count || 0,
       experience_years: rate[d.id]?.experience_years, consultation_fee: rate[d.id]?.consultation_fee,
-      next_available: rate[d.id]?.next_available }));
+      next_available: rate[d.id]?.next_available, clinic: rate[d.id]?.clinic || "", clinic_slug: rate[d.id]?.clinic_slug || "" }));
+    const onlyClinic = new URLSearchParams(location.search).get("clinic");  // came from a clinic's page
+    if (onlyClinic) allDoctors = allDoctors.filter(d => d.clinic_slug === onlyClinic);
     visibleDocs = allDoctors;
     renderDocCards(allDoctors);
   } catch(e) {
@@ -598,6 +600,7 @@ function renderDocCards(docs) {
         <div style="flex:1;min-width:0">
           <div class="doctor-card-name truncate">${esc(d.full_name)}</div>
           <div class="dc-spec">${SPEC_ICON[d.specialization]||""} ${esc(d.specialization)}</div>
+          ${d.clinic ? `<div class="text-muted text-sm truncate">&#127973; ${esc(d.clinic)}</div>` : ""}
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">

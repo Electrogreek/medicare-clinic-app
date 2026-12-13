@@ -114,7 +114,7 @@
   (function() {
     const u = getUser();
     if (u && getToken()) {
-      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard" };
+      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard", clinic_admin: "/clinic/dashboard" };
       window.location.href = dest[u.role] || "/login";
     }
   })();
@@ -176,7 +176,7 @@
       // New patients are signed in straight away and land in the booking wizard
       try {
         await Auth.login(fields.email, fields.password);
-        window.location.href = "/patient/dashboard#book";
+        window.location.href = "/patient/dashboard" + (new URLSearchParams(location.search).get("clinic") ? "?clinic=" + encodeURIComponent(new URLSearchParams(location.search).get("clinic")) : "") + "#book";
       } catch {
         window.location.href = "/login";  // account exists; let them sign in manually
       }

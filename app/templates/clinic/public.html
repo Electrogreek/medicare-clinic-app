@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ clinic.name }}{% if clinic.city %}, {{ clinic.city }}{% endif %} — Book an appointment online</title>
+  <meta name="description" content="Book an appointment at {{ clinic.name }}{% if clinic.city %} in {{ clinic.city }}{% endif %}. See live availability, pay online and track your queue.">
+  <meta property="og:title" content="{{ clinic.name }} — book online">
+  <meta property="og:description" content="See doctors, live availability and book in under a minute.">
+  <meta property="og:image" content="/static/img/icon-512.png">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/site.css">
+  <link rel="stylesheet" href="/static/css/clinic.css">
+  {% include "shared/pwa_head.html" %}
+</head>
+<body class="site">
+
+<header class="site-header">
+  <div class="wrap">
+    <a href="/c/{{ clinic.slug }}" class="brand">
+      <span class="brand-mark"><svg width="18" height="18" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2z"/><path d="M12 8v8M8 12h8"/></svg></span>
+      {{ clinic.name }}
+    </a>
+    <nav class="site-nav" aria-label="Clinic"><a href="#doctors">Our doctors</a>{% if clinic.phone %}<a href="tel:{{ clinic.phone }}">Call</a>{% endif %}</nav>
+    <div class="header-cta">
+      <a href="/login" class="btn btn-secondary">Sign in</a>
+      <a href="#" class="btn btn-primary js-book">Book appointment</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="ch-hero">
+  <div class="wrap">
+    <span class="pill"><span class="pill-dot"></span>Online booking open</span>
+    <h1>{{ clinic.name }}</h1>
+    <div class="ch-meta">
+      {% if clinic.city %}<span>📍 {% if clinic.address %}{{ clinic.address }}, {% endif %}{{ clinic.city }}</span>{% endif %}
+      {% if clinic.phone %}<span>📞 <a href="tel:{{ clinic.phone }}">{{ clinic.phone }}</a></span>{% endif %}
+      <span>⏱ Live queue tracking</span>
+    </div>
+    <div class="ch-actions">
+      <a href="#" class="btn btn-primary btn-lg js-book">Book an appointment</a>
+      {% if clinic.city %}<a class="btn btn-secondary btn-lg" target="_blank" rel="noopener"
+         href="https://www.google.com/maps/search/?api=1&query={{ (clinic.name ~ ' ' ~ clinic.address ~ ' ' ~ clinic.city) | urlencode }}">Get directions</a>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section id="doctors" class="doctors-sec">
+  <div class="wrap">
+    <div class="sec-head dir-head">
+      <div>
+        <span class="sec-kicker">Our doctors</span>
+        <h2 class="sec-title">Choose your doctor</h2>
+      </div>
+      <div class="dir-count" id="dir-count" aria-live="polite"></div>
+    </div>
+    <div class="doc-dir" id="doc-dir" aria-live="polite"><div class="empty-state"><span class="spinner"></span></div></div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-bottom"><span>© <span id="yr"></span> {{ clinic.name }}</span><span>Booking by <a href="/for-clinics">MediCare</a></span></div>
+  </div>
+</footer>
+
+<script src="/static/js/api.js"></script>
+<script src="/static/js/features.js"></script>
+<script>
+  const SLUG = {{ clinic.slug | tojson }};
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  // Signed-in patient → straight to booking (only this clinic's doctors); others sign in first
+  const u = getUser();
+  const BOOK = u && getToken() && u.role === "patient"
+    ? `/patient/dashboard?clinic=${encodeURIComponent(SLUG)}#book`
+    : `/login?next=book&clinic=${encodeURIComponent(SLUG)}`;
+  document.querySelectorAll(".js-book").forEach(a => a.href = BOOK);
+
+  const SPEC_KEY = {"Cardiology":"card","Paediatrics":"paed","General Medicine":"gp","Dermatology":"derm","Orthopedics":"orth"};
+  const WEEK = [["Monday","M"],["Tuesday","T"],["Wednesday","W"],["Thursday","T"],["Friday","F"],["Saturday","S"],["Sunday","S"]];
+
+  function nextLabel(n) {
+    if (!n) return '<span class="avail none">No free slots in the next 2 weeks</span>';
+    const d = new Date(n.date + "T00:00:00"), t = new Date(); t.setHours(0, 0, 0, 0);
+    const diff = Math.round((d - t) / 864e5);
+    const day = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    return `<span class="avail"><span class="avail-dot"></span>Next available <strong>${day}, ${esc(n.time)}</strong></span>`;
+  }
+
+  fetch(`/api/v1/public/doctors?clinic=${encodeURIComponent(SLUG)}`).then(r => r.json()).then(docs => {
+    document.getElementById("dir-count").textContent = `${docs.length} doctor${docs.length === 1 ? "" : "s"}`;
+    document.getElementById("doc-dir").innerHTML = docs.length ? docs.map(d => {
+      const k = SPEC_KEY[d.specialization] || "gp";
+      const initials = d.full_name.replace("Dr. ", "").split(" ").map(w => w[0]).join("").slice(0, 2);
+      return `
+      <article class="dcard dcard-${k}">
+        <div class="dcard-band"></div>
+        <div class="dcard-body">
+          <div class="dcard-av" aria-hidden="true">${esc(initials)}</div>
+          <h3 class="dcard-name">${esc(d.full_name)}</h3>
+          <div class="dcard-spec">${esc(d.specialization)}${d.consultation_fee ? ` · ₹${d.consultation_fee}` : ""}</div>
+          ${nextLabel(d.next_available)}
+          <div class="week" aria-label="Works ${esc(d.working_days.join(", "))}">
+            ${WEEK.map(([full, l]) => `<span class="${d.working_days.includes(full) ? "on" : ""}" title="${full}">${l}</span>`).join("")}
+          </div>
+          <div class="dcard-hours">🕘 ${esc(d.working_start_time)} – ${esc(d.working_end_time)}</div>
+        </div>
+        <a class="btn btn-primary dcard-cta" href="${BOOK}" aria-label="Book with ${esc(d.full_name)}">Book appointment</a>
+      </article>`;
+    }).join("") : '<div class="dir-empty"><p>Doctors will appear here soon.</p></div>';
+  }).catch(() => {
+    document.getElementById("doc-dir").innerHTML = '<div class="dir-empty"><p>Couldn\'t load doctors. Please refresh.</p></div>';
+  });
+</script>
+</body>
+</html>

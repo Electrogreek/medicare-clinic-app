@@ -1,7 +1,7 @@
 """Public website API — no login needed. Exposes only non-sensitive data."""
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ValidationError
 from app.db import get_db
 from app.models.appointment import Appointment
+from app.models.clinic import Clinic
 from app.models.doctor import Doctor
 from app.models.enquiry import Enquiry
 from app.models.patient import Patient
@@ -49,10 +50,14 @@ def next_available(db: Session, doctor_id: int, days: int = 14) -> dict | None:
 
 
 @router.get("/doctors", summary="Active doctors with ratings + next free slot (no contact details)")
-def doctors(db: Session = Depends(get_db)):
+def doctors(clinic: str | None = Query(None, max_length=60, description="Only this clinic (slug)"),
+            db: Session = Depends(get_db)):
     ratings = rating_map(db)
     prof = {p.doctor_id: p for p in db.query(DoctorProfile).all()}
-    docs = db.query(Doctor).filter(Doctor.status == "active").order_by(Doctor.specialization, Doctor.full_name).all()
+    q = db.query(Doctor).filter(Doctor.status == "active")
+    if clinic:
+        q = q.join(Clinic, Clinic.id == Doctor.clinic_id).filter(Clinic.slug == clinic)
+    docs = q.order_by(Doctor.specialization, Doctor.full_name).all()
     return [{
         "id": d.id, "full_name": d.full_name, "specialization": d.specialization,
         "working_start_time": d.working_start_time, "working_end_time": d.working_end_time,
@@ -62,6 +67,8 @@ def doctors(db: Session = Depends(get_db)):
         "experience_years": prof[d.id].experience_years if d.id in prof else None,
         "consultation_fee": prof[d.id].consultation_fee if d.id in prof else None,
         "qualifications": prof[d.id].qualifications if d.id in prof else "",
+        "clinic": d.clinic.name if d.clinic else "", "clinic_slug": d.clinic.slug if d.clinic else "",
+        "clinic_city": d.clinic.city if d.clinic else "",
     } for d in docs]
 
 

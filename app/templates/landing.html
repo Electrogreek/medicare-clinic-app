@@ -25,6 +25,7 @@
       <a href="#contact">Contact</a>
     </nav>
     <div class="header-cta" id="header-cta">
+      <a href="/for-clinics" class="btn btn-secondary">For clinics</a>
       <a href="/login" class="btn btn-secondary">Sign in</a>
       <a href="/register" class="btn btn-primary">Book appointment</a>
     </div>
@@ -229,7 +230,7 @@
         <p style="max-width:300px">Online appointments, prescriptions and medical history for patients and doctors.</p>
       </div>
       <div><h4>Patients</h4><a href="/register">Create account</a><a href="/login">Sign in</a><a href="#doctors">Find a doctor</a></div>
-      <div><h4>Clinic</h4><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
+      <div><h4>Clinic</h4><a href="/for-clinics">List your clinic</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#faq">FAQ</a></div>
       <div><h4>Contact</h4><a href="#contact">Send a message</a><a href="/login">Staff sign in</a></div>
     </div>
     <div class="foot-bottom"><span>© <span id="yr"></span> MediCare Clinic. All rights reserved.</span><span><a href="#faq">FAQ</a> · <a href="#contact">Contact</a></span></div>
@@ -245,7 +246,7 @@
   (function () {
     const u = getUser();
     if (u && getToken()) {
-      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard" }[u.role];
+      const dest = { admin: "/admin/dashboard", doctor: "/doctor/dashboard", patient: "/patient/dashboard", clinic_admin: "/clinic/dashboard" }[u.role];
       document.getElementById("header-cta").innerHTML = `<a href="${dest}" class="btn btn-primary">Go to dashboard</a>`;
     }
   })();

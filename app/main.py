@@ -1,10 +1,11 @@
 """FastAPI application entry point."""
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 
+from app.dependencies import block_clinic_admin
 from app.core.exceptions import (
     AppError,
     app_error_handler,
@@ -16,7 +17,7 @@ from app.routers import (
     auth, patients, doctors, appointments, dashboard, frontend,
     visit_notes, search, queue, history, notifications,
     public, reviews, leaves, enquiries, profile, insights,
-    push, payments, jobs,
+    push, payments, jobs, clinics,
 )
 from app.services import push as push_alerts  # noqa: F401,E402 — registers 'every notification → phone push' hook
 
@@ -84,23 +85,19 @@ app.add_exception_handler(Exception, unhandled_exception_handler)  # type: ignor
 # ---------------------------------------------------------------------------
 # Routers
 # ---------------------------------------------------------------------------
+# Clinic admins may only use the clinic-scoped APIs (+ login, queue, bell, alerts). Everything written
+# before multi-clinic is closed to them, so no older endpoint can leak another clinic's data.
+CLINIC_SAFE = [Depends(block_clinic_admin)]
+
 app.include_router(frontend.router)           # HTML pages (must be first for / route)
 app.include_router(auth.router)
-app.include_router(patients.router)
-app.include_router(doctors.router)
-app.include_router(appointments.router)
-app.include_router(dashboard.router)
-app.include_router(visit_notes.router)
-app.include_router(search.router)
-app.include_router(queue.router)
-app.include_router(history.router)
-app.include_router(notifications.router)
-app.include_router(public.router)
-app.include_router(reviews.router)
-app.include_router(leaves.router)
-app.include_router(enquiries.router)
-app.include_router(profile.router)
-app.include_router(insights.router)
-app.include_router(push.router)
-app.include_router(payments.router)
-app.include_router(jobs.router)
+app.include_router(queue.router)              # clinic-aware (scoped inside)
+app.include_router(notifications.router)      # per-user
+app.include_router(push.router)               # per-user
+app.include_router(jobs.router)               # cron key
+app.include_router(public.router)             # no login, no private data
+app.include_router(clinics.public_router)
+app.include_router(clinics.router)
+for r in (patients, doctors, appointments, dashboard, visit_notes, search, history,
+          reviews, leaves, enquiries, profile, insights, payments):
+    app.include_router(r.router, dependencies=CLINIC_SAFE)

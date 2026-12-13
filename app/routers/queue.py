@@ -9,6 +9,7 @@ from app.db import get_db
 from app.dependencies import get_current_user
 from app.models.appointment import Appointment
 from app.models.checkin import AppointmentCheckin
+from app.models.doctor import Doctor
 from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.appointment import AppointmentResponse
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/api/v1/queue", tags=["Queue"])
 
 
 def _staff(user: User) -> None:
-    if user.role not in ("admin", "doctor"):
+    if user.role not in ("admin", "doctor", "clinic_admin"):
         raise ForbiddenError("Queue is available to staff only.")
 
 
@@ -43,6 +44,8 @@ def _get_checkin(db: Session, appt_id: int) -> AppointmentCheckin:
 
 def _todays_scheduled(db: Session, appointment_id: int, user: User) -> Appointment:
     appt = get_appointment_for_user(db, appointment_id, user)  # doctor ownership enforced
+    if user.role == "clinic_admin" and (appt.doctor is None or appt.doctor.clinic_id != user.clinic_id):
+        raise ForbiddenError("This appointment belongs to another clinic.")
     if appt.appointment_date != date.today():
         raise BusinessRuleError(code="NOT_TODAY", message="Only today's appointments can be moved through the queue.")
     if appt.status != "scheduled":
@@ -130,7 +133,7 @@ def my_today(db: Session = Depends(get_db), current_user: User = Depends(get_cur
     return [_live_status(a, _doctor_day(db, a.doctor_id)) for a in mine]
 
 
-@router.get("/today", summary="Today's queue (doctor: own; admin: all or one doctor)")
+@router.get("/today", summary="Today's queue (doctor: own; clinic admin: own clinic; admin: all or one doctor)")
 def today_queue(
     doctor_id: int | None = Query(None),
     db: Session = Depends(get_db),
@@ -142,6 +145,10 @@ def today_queue(
     ).filter(Appointment.appointment_date == date.today(), Appointment.status != "cancelled")
     if current_user.role == "doctor":
         q = q.filter(Appointment.doctor_id == current_user.doctor_id)
+    elif current_user.role == "clinic_admin":
+        q = q.join(Doctor, Doctor.id == Appointment.doctor_id).filter(Doctor.clinic_id == current_user.clinic_id)
+        if doctor_id is not None:
+            q = q.filter(Appointment.doctor_id == doctor_id)
     elif doctor_id is not None:
         q = q.filter(Appointment.doctor_id == doctor_id)
     return [_row(a, ci) for a, ci in q.order_by(Appointment.start_time).all()]
